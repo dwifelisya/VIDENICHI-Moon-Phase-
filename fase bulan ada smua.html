@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moon Phase Simulator</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#02030a;color:#e9eefb;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+canvas{display:block}
+#panel{position:fixed;top:12px;left:12px;width:340px;max-height:calc(100% - 24px);overflow:auto;padding:16px;border-radius:18px;background:rgba(18,24,48,.5);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 40px rgba(0,0,0,.55)}
+h1{font:600 18px Georgia,"Times New Roman",serif;margin:0 0 12px;letter-spacing:.2px}
+.tele{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.tele div{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px}
+.tele .w{grid-column:span 2}
+.tele small{display:block;opacity:.6;font-size:11px}
+.tele b{font:600 20px Georgia,serif;color:#fff3cf}
+label{display:flex;justify-content:space-between;margin:12px 0 4px;opacity:.85}
+input[type=range]{width:100%;accent-color:#ffe9a8}
+button{font:inherit;color:inherit;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:7px 8px;cursor:pointer;transition:background .15s}
+button:hover{background:rgba(255,255,255,.18)}
+button:focus-visible,input:focus-visible{outline:2px solid #ffe9a8;outline-offset:2px}
+button.on{background:#ffe9a8;color:#141a30;border-color:#ffe9a8;font-weight:600}
+.row{display:flex;gap:6px}.row button{flex:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sw{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-radius:12px;background:#4a5470;position:relative;cursor:pointer;transition:.2s;margin:0}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+input[type=checkbox]:checked{background:#d9b95c}
+input[type=checkbox]:checked::after{left:21px}
+#pip{position:fixed;right:16px;bottom:16px;width:min(240px,36vw);aspect-ratio:1;border:2px solid rgba(255,255,255,.55);box-shadow:0 0 30px rgba(0,0,0,.6);pointer-events:none;overflow:hidden}
+#pip span{position:absolute;left:8px;top:6px;font-size:12px;text-shadow:0 1px 4px #000}
+@media(max-width:600px){#panel{width:calc(100% - 24px);max-height:52%}}
+[hidden]{display:none!important}
+#tabs{margin-bottom:10px}
+select,input[type=number],input[type=datetime-local]{width:100%;font:inherit;color:inherit;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:7px 8px;color-scheme:dark}
+select option{color:#141a30}
+button.acc{background:#ffe9a8;color:#141a30;border-color:#ffe9a8;font-weight:600}
+.note{opacity:.7;font-size:12px;margin:10px 0 0}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px}
+#cal i{font-size:11px;opacity:.6;text-align:center}
+#cal button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 0;border-radius:8px}
+#cal b{font-size:11px}
+#cal small{font-size:9px;opacity:.75}
+#cal button.mj{background:rgba(255,233,168,.2);border-color:#ffe9a8}
+#cal button.sel{outline:2px solid #7fb0ff}
+#cal.s svg{transform:rotate(180deg)}
+#mj{margin-top:8px;font-size:12px}
+#hz{position:absolute;left:0;right:0;height:1000%;border-top:1px solid rgba(255,233,168,.85);background:linear-gradient(rgba(40,28,16,.5),rgba(40,28,16,.85))}
+#pip #ph{top:auto;bottom:6px;white-space:pre;font-size:10.5px}
+</style></head><body>
+<div id="panel">
+<h1>Moon phase simulator</h1>
+<div class="tele">
+<div class="w"><small>Phase</small><b id="tp">-</b></div>
+<div><small>Illumination</small><b id="ti">-</b></div>
+<div><small>Lunar day</small><b id="td">-</b></div>
+<div class="w"><small>Simulated date and time</small><b id="tt" style="font-size:15px">-</b><small id="src">Local ephemeris from NASA/JPL formulas</small></div></div>
+<div class="row" id="tabs"><button data-t="0" class="on">Simulation</button><button data-t="1">Calendar</button><button data-t="2">Observer</button></div>
+<section id="t0">
+<button id="sync" class="acc" style="width:100%;margin-bottom:6px">Sync to live NASA time</button>
+<div class="row"><button id="play">Pause</button><button id="reset">Reset</button></div>
+<label for="dt">Date and time <span>your time zone</span></label><input type="datetime-local" id="dt">
+<label>Orbit angle / lunar day <span id="dv"></span></label>
+<input type="range" id="day" min="0" max="29.53" step="0.01" value="4">
+<label>Orbit speed <span id="sv"></span></label>
+<input type="range" id="speed" min="0" max="6" step="0.1" value="1.5">
+<label>Jump to a phase</label><div class="grid" id="phases"></div>
+<label>Camera view</label>
+<div class="row" id="views"><button data-v="free" class="on">Free 3D</button><button data-v="top">Top-down</button><button data-v="moon">Follow Moon</button></div>
+<div class="sw"><span>Orbit line and labels</span><input type="checkbox" id="tg" checked aria-label="Show orbit line and labels"></div>
+</section>
+<section id="t1" hidden>
+<div class="row"><button id="pm" aria-label="Previous month">&lsaquo;</button><b id="cl" style="flex:4;text-align:center;align-self:center"></b><button id="nm" aria-label="Next month">&rsaquo;</button></div>
+<div id="cal"></div>
+<div id="mj"></div>
+<p class="note">Highlighted days hold a major phase. Click a day to send the Moon to its position that noon.</p>
+</section>
+<section id="t2" hidden>
+<label for="cs">City observer</label><select id="cs"></select>
+<div class="row"><div style="flex:1"><label for="lat">Latitude</label><input type="number" id="lat" min="-90" max="90" step="0.0001"></div><div style="flex:1"><label for="lon">Longitude</label><input type="number" id="lon" min="-180" max="180" step="0.0001"></div></div>
+<p class="note">The glowing pin marks this place on Earth. The inset shows the Moon from there, rotated to that sky, with the horizon drawn in.</p>
+</section>
+</div>
+<div id="pip"><div id="hz"></div><span>View from Earth</span><span id="ph"></span></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const TAU=Math.PI*2,SYN=29.530588853,D2R=Math.PI/180,R=10,SUNX=-45,$=id=>document.getElementById(id);
+const NAMES=['New Moon','Waxing Crescent','First Quarter','Waxing Gibbous','Full Moon','Waning Gibbous','Third Quarter','Waning Crescent'];
+let day=4,speed=1.5,playing=true,view='free',showAll=true,seed=7,simMs=Date.now(),live=false,easeT=0,tab=0,calY,calM,lastDk,obs;
+const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const tex=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return new THREE.CanvasTexture(c)};
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(50,1,.1,2000);
+const controls=new THREE.OrbitControls(cam,renderer.domElement);
+controls.enableDamping=true;controls.minDistance=3;controls.maxDistance=250;
+const pip=new THREE.PerspectiveCamera(12,1,.05,2000);
+
+// Procedural textures
+const LAND=[[-100,50,30,19,0],[-120,62,22,9,0],[-96,20,9,6,30],[-78,38,7,9,0],[-40,73,12,8,0],[-60,-15,13,25,20],[15,50,16,9,0],[15,63,7,7,0],[-2,54,2.5,4.5,0],[-4,40,6,4,0],[20,5,19,29,0],[20,25,22,10,0],[90,50,50,20,0],[80,24,10,12,0],[105,26,12,11,0],[100,13,4,10,0],[48,28,12,8,0],[138,37,2.5,5.5,20],[100,-.3,8.5,2.2,45],[110,-7.2,6,1.6,0],[114,.5,5.5,5.5,0],[121,-2.5,3,4,0],[141,-5.5,10,3,0],[134,-25,21,11.5,0],[148,-32,5,8,0]]; // lon,lat,rx,ry,rotation (degrees)
+const earthTex=tex(1024,512,(g,w,h)=>{
+ g.fillStyle='#1b4f9e';g.fillRect(0,0,w,h);const k=w/360;
+ LAND.forEach((l,i)=>{g.fillStyle=i%3?'#2f7d3b':'#8c7b48';g.beginPath();g.ellipse((l[0]+180)*k,(90-l[1])*k,l[2]*k,l[3]*k,l[4]*D2R,0,TAU);g.fill()});
+ g.fillStyle='#eef6ff';g.fillRect(0,0,w,h*.06);g.fillRect(0,h*.88,w,h*.12)});
+const moonTex=tex(512,256,(g,w,h)=>{
+ g.fillStyle='#a8a8a6';g.fillRect(0,0,w,h);
+ for(let i=0;i<14;i++){g.fillStyle='rgba(70,70,76,.45)';g.beginPath();g.arc(rnd()*w,h*.2+rnd()*h*.6,10+rnd()*30,0,TAU);g.fill()}
+ for(let i=0;i<260;i++){const x=rnd()*w,y=rnd()*h,r=1.5+rnd()*rnd()*12,
+  gr=g.createRadialGradient(x,y,r*.2,x,y,r);
+  gr.addColorStop(0,'rgba(60,60,60,.5)');gr.addColorStop(.8,'rgba(130,130,130,.25)');gr.addColorStop(1,'rgba(225,225,225,.35)');
+  g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}});
+const glowTex=tex(128,128,g=>{const r=g.createRadialGradient(64,64,0,64,64,64);
+ r.addColorStop(0,'rgba(255,215,120,1)');r.addColorStop(.35,'rgba(255,150,40,.4)');r.addColorStop(1,'rgba(255,120,0,0)');
+ g.fillStyle=r;g.fillRect(0,0,128,128)});
+
+// Bodies
+const ball=(r,m)=>new THREE.Mesh(new THREE.SphereGeometry(r,48,32),m);
+const sun=ball(5,new THREE.MeshBasicMaterial({color:0xffc94d}));sun.position.x=SUNX;scene.add(sun);
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false}));
+glow.scale.set(28,28,1);glow.position.copy(sun.position);scene.add(glow);
+const light=new THREE.PointLight(0xfff4e0,1.5,0,0);light.position.copy(sun.position);scene.add(light);
+scene.add(new THREE.AmbientLight(0x243350,.5));
+const earthTilt=new THREE.Group();scene.add(earthTilt);
+const earth=ball(2,new THREE.MeshLambertMaterial({map:earthTex}));earthTilt.add(earth);
+const orbit=new THREE.Group();orbit.rotation.x=.09;scene.add(orbit);
+const moon=ball(.55,new THREE.MeshLambertMaterial({map:moonTex}));orbit.add(moon);
+const pts=[];for(let i=0;i<=160;i++){const a=i/160*TAU;pts.push(new THREE.Vector3(Math.cos(a)*R,0,Math.sin(a)*R))}
+const ring=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x7fb0ff,transparent:true,opacity:.6}));
+orbit.add(ring);
+
+// Starfield
+const sp=[];for(let i=0;i<3000;i++){const u=Math.random()*2-1,t=Math.random()*TAU,s=Math.sqrt(1-u*u);sp.push(500*s*Math.cos(t),500*u,500*s*Math.sin(t))}
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:1.4,sizeAttenuation:false})));
+
+// Labels
+function label(t,w){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');
+ g.font='600 36px Georgia,serif';g.textAlign='center';g.fillStyle='#fff';g.shadowColor='#000';g.shadowBlur=6;g.fillText(t,128,44);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+ s.scale.set(w,w/4,1);s.renderOrder=9;scene.add(s);return s}
+const labels=[label('Sun',9),label('Earth',7),label('Moon',5)];
+labels[0].position.set(SUNX,8.5,0);labels[1].position.set(0,3.9,0);
+const applyVis=()=>{ring.visible=showAll;labels.forEach(l=>l.visible=showAll)};
+
+// ---- Ephemeris: Meeus ch.25/47 truncated series (NASA/JPL-style phase math) with mean-synodic fallback ----
+const UP=new THREE.Vector3(0,1,0),jd=ms=>ms/864e5+2440587.5,sin=x=>Math.sin(x*D2R),wrap=x=>x-SYN*Math.round(x/SYN);
+const meanAge=ms=>((jd(ms)-2451550.1)%SYN+SYN)%SYN; // mean new moon epoch: 2000-01-06 (JD 2451550.1)
+const sunLon=T=>{const M=357.52911+35999.05029*T;return 280.46646+36000.76983*T+(1.914602-.004817*T)*sin(M)+.019993*sin(2*M)};
+function elong(ms){ // Moon-Sun elongation in radians: 0 = new, PI = full
+ const T=(jd(ms)-2451545)/36525,D=297.8501921+445267.1114034*T,M=357.5291092+35999.0502909*T,P=134.9633964+477198.8675055*T,F=93.272095+483202.0175233*T,
+ ml=218.3164477+481267.88123421*T+6.288774*sin(P)+1.274027*sin(2*D-P)+.658314*sin(2*D)+.213618*sin(2*P)-.185116*sin(M)-.114332*sin(2*F)+.058793*sin(2*D-2*P)+.057066*sin(2*D-M-P)+.053322*sin(2*D+P)+.045758*sin(2*D-M)-.040923*sin(M-P)-.03472*sin(D)-.030383*sin(M+P)+.015327*sin(2*D-2*F)+.010675*sin(4*D-P)+.010034*sin(3*P)+.008548*sin(4*D-2*P),
+ E=(ml-sunLon(T))%360;
+ return isFinite(E)?(E+360)%360*D2R:meanAge(ms)/SYN*TAU}
+const ageOf=ms=>{const a=elong(ms)/TAU*SYN;return Math.abs(wrap(a-meanAge(ms)))>2?meanAge(ms):a}; // sanity guard against the mean synodic count
+async function nasa(ms){ // optional NASA Dial-A-Moon cross-check; any failure (CORS, offline) returns null
+ try{const c=new AbortController();setTimeout(()=>c.abort(),5000);
+  const j=await(await fetch('https://svs.gsfc.nasa.gov/api/dialamoon/'+new Date(ms).toISOString().slice(0,16),{signal:c.signal})).json(),a=+j.age,q=+j.phase;
+  return a>=0&&a<30&&q>=0&&q<=100?[a,q]:null}catch(e){return null}}
+function orient(ms,hrs){ // Earth: season tilt from the Sun's ecliptic longitude, spin from hour of day
+ const l=sunLon((jd(ms)-2451545)/36525)*D2R,e=23.44*D2R;
+ earthTilt.quaternion.setFromUnitVectors(UP,new THREE.Vector3(-Math.sin(e)*Math.sin(l),Math.cos(e),Math.sin(e)*Math.cos(l)));
+ const s=new THREE.Vector3(-1,0,0).applyQuaternion(earthTilt.quaternion.clone().invert());
+ earth.rotation.y=Math.atan2(-s.z,s.x)-(12-hrs)*15*D2R}
+// ---- Observer pin ----
+const CITIES=[['Bandung',-6.9175,107.6191],['Jakarta',-6.2088,106.8456],['Surabaya',-7.2575,112.7521],['Makassar',-5.1477,119.4327],['Medan',3.5952,98.6722],['Tokyo',35.6762,139.6503],['London',51.5074,-.1278],['New York',40.7128,-74.006],['Sydney',-33.8688,151.2093]];
+const pin=new THREE.Group(),pHead=ball(.09,new THREE.MeshBasicMaterial({color:0xffd0d8})),
+ pStem=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.5,8),new THREE.MeshBasicMaterial({color:0xff4d6d})),
+ pg=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff4d6d,blending:THREE.AdditiveBlending,depthWrite:false}));
+pStem.position.y=.25;pHead.position.y=pg.position.y=.55;pin.add(pStem,pHead,pg);earth.add(pin);
+function setObs(name,lat,lon,typed){obs={name,lat,lon};
+ const n=new THREE.Vector3(Math.cos(lat*D2R)*Math.cos(lon*D2R),Math.sin(lat*D2R),-Math.cos(lat*D2R)*Math.sin(lon*D2R)); // matches the sphere's UV layout
+ pin.position.copy(n).multiplyScalar(2);pin.quaternion.setFromUnitVectors(UP,n);
+ $('cs').value=name;$('cal').classList.toggle('s',lat<0);
+ if(!typed){$('lat').value=lat;$('lon').value=lon}}
+const _z=new THREE.Vector3(),_n=new THREE.Vector3(),_e=new THREE.Vector3(),_v=new THREE.Vector3(),pinW=new THREE.Vector3();
+function sky(){ // Moon altitude and azimuth (degrees) for the observer
+ pin.getWorldPosition(pinW);_z.copy(pinW).normalize();
+ _n.copy(UP).applyQuaternion(earthTilt.quaternion);_n.addScaledVector(_z,-_n.dot(_z)).normalize();
+ _e.crossVectors(_n,_z);_v.copy(mw).sub(pinW).normalize();
+ return[Math.asin(_v.dot(_z))/D2R,(Math.atan2(_v.dot(_e),_v.dot(_n))/D2R+360)%360]}
+// ---- Monthly calendar ----
+const NM4=['New Moon','First Quarter','Full Moon','Third Quarter'];
+function icon(E){const c=Math.cos(E),w=E<Math.PI;
+ return `<svg viewBox="0 0 20 20" width="22" height="22"><circle cx="10" cy="10" r="9" fill="#2a3150"/><path fill="#fff3cf" d="M10 1A9 9 0 0 ${w?1:0} 10 19A${(9*Math.abs(c)).toFixed(2)} 9 0 0 ${w===(c>0)?0:1} 10 1Z"/></svg>`}
+function renderCal(){
+ const y=calY,m=calM,n=new Date(y,m+1,0).getDate(),cur=new Date(simMs),mj=[],Q=TAU/4;
+ let h='SMTWTFS'.split('').map(c=>`<i>${c}</i>`).join('')+'<span></span>'.repeat(new Date(y,m,1).getDay());
+ for(let d=1;d<=n;d++){
+  const E=elong(new Date(y,m,d,12).getTime()),q0=Math.floor(elong(new Date(y,m,d).getTime())/Q),q=Math.floor(elong(new Date(y,m,d+1).getTime())/Q),
+  big=q!==q0,sel=cur.getFullYear()===y&&cur.getMonth()===m&&cur.getDate()===d;
+  if(big)mj.push(NM4[q]+' '+d);
+  h+=`<button data-d="${d}" class="${big?'mj ':''}${sel?'sel':''}" title="${big?NM4[q]:''}"><b>${d}</b>${icon(E)}<small>${Math.round((1-Math.cos(E))*50)}%</small></button>`}
+ $('cal').innerHTML=h;
+ $('cl').textContent=new Date(y,m,1).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ $('mj').textContent=mj.join(', ')}
+
+// Camera views
+const mw=new THREE.Vector3(),prev=new THREE.Vector3();
+function setView(v){view=v;document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ if(v==='free'){cam.position.set(-10,24,42);controls.target.set(-12,0,0)}
+ if(v==='top'){cam.position.set(-20,70,.01);controls.target.set(-20,0,0)}
+ if(v==='moon'){prev.copy(mw);cam.position.copy(mw).add(new THREE.Vector3(0,2,5));controls.target.copy(mw)}
+ controls.update()}
+
+// UI
+const phBox=$('phases');
+const setPlay=on=>{playing=on;$('play').textContent=on?'Pause':'Play'};
+const setDay=t=>{for(let i=0;i<4;i++)simMs+=wrap(t-ageOf(simMs))*864e5}; // move simulated time to a lunar age
+const jump=(ms,pause)=>{simMs=ms;live=false;easeT=1.4;if(pause)setPlay(false)};
+NAMES.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{live=false;setDay(i*SYN/8);easeT=1.4};phBox.appendChild(b)});
+const phBtns=[...phBox.children];
+$('play').onclick=()=>{live=false;setPlay(!playing)};
+$('reset').onclick=()=>{live=false;setDay(0);easeT=1.4;speed=1.5;$('speed').value=1.5;setPlay(true);showAll=true;$('tg').checked=true;setView('free')};
+$('day').oninput=e=>{live=false;easeT=0;setDay(+e.target.value)};
+$('speed').oninput=e=>{live=false;speed=+e.target.value};
+$('tg').onchange=e=>{showAll=e.target.checked};
+$('dt').onchange=e=>{const v=new Date(e.target.value).getTime();if(isFinite(v))jump(v,true)};
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=+b.dataset.t;
+ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+ [0,1,2].forEach(i=>$('t'+i).hidden=i!==tab);if(tab===1)renderCal()});
+const mv=k=>{const t=new Date(calY,calM+k,1);calY=t.getFullYear();calM=t.getMonth();renderCal()};
+$('pm').onclick=()=>mv(-1);$('nm').onclick=()=>mv(1);
+$('cal').onclick=e=>{const b=e.target.closest('button');if(b)jump(new Date(calY,calM,+b.dataset.d,12).getTime(),true)};
+$('cs').innerHTML=CITIES.map(c=>`<option>${c[0]}</option>`).join('')+'<option>Custom</option>';
+$('cs').onchange=e=>{const c=CITIES.find(c=>c[0]===e.target.value);if(c)setObs(...c)};
+['lat','lon'].forEach(id=>$(id).oninput=()=>{const a=parseFloat($('lat').value),o=parseFloat($('lon').value);if(a>=-90&&a<=90&&o>=-180&&o<=180)setObs('Custom',a,o,1)});
+$('sync').onclick=async()=>{live=true;easeT=1.4;$('src').textContent='Contacting NASA Dial-A-Moon...';
+ const n=await nasa(Date.now());
+ $('src').textContent=n?`NASA Dial-A-Moon: ${n[1].toFixed(1)}% lit, age ${n[0].toFixed(2)} d`:'NASA API unreachable, using built-in NASA/JPL formulas'};
+
+function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+const clock=new THREE.Clock();
+function frame(){
+ requestAnimationFrame(frame);
+ const dt=Math.min(clock.getDelta(),.1);
+ if(live)simMs=Date.now();else if(playing)simMs+=dt*speed*864e5;
+ const tgt=ageOf(simMs); // apparent lunar age from the ephemeris
+ if(easeT>0){easeT-=dt;day=((day+wrap(tgt-day)*(1-Math.exp(-dt*7)))%SYN+SYN)%SYN;if(easeT<=0)day=tgt} // glide along the shortest arc after a jump
+ else day=tgt;
+ const p=day/SYN*TAU,d=new Date(simMs),slow=!playing||live||speed<.4;
+ orient(simMs,slow?(simMs%864e5)/36e5:clock.elapsedTime*1.5); // real hour-of-day spin when slow, gentle spin when fast
+ moon.position.set(-Math.cos(p)*R,0,Math.sin(p)*R); // age 0 = Moon on the Sun side (new moon)
+ moon.lookAt(0,0,0);
+ scene.updateMatrixWorld(true);
+ moon.getWorldPosition(mw);
+ labels[2].position.set(mw.x,mw.y+1.2,mw.z);
+ pg.scale.setScalar(1.1+.3*Math.sin(clock.elapsedTime*4));
+ if(view==='moon'){cam.position.add(mw).sub(prev);controls.target.copy(mw);prev.copy(mw)}
+ controls.update();
+ // Telemetry
+ const idx=Math.round(day/SYN*8)%8,dk=d.getFullYear()*400+d.getMonth()*32+d.getDate();
+ $('tp').textContent=NAMES[idx];
+ $('ti').textContent=((1-Math.cos(p))/2*100).toFixed(1)+'%';
+ $('td').textContent=day.toFixed(2)+' / '+SYN.toFixed(2);
+ $('tt').textContent=(live?'LIVE  ':'')+d.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+ $('dv').textContent='Day '+day.toFixed(1);$('sv').textContent=speed.toFixed(1)+' days/s';
+ if(document.activeElement!==$('day'))$('day').value=day;
+ const lt=new Date(simMs-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+ if(document.activeElement!==$('dt')&&$('dt').value!==lt)$('dt').value=lt;
+ phBtns.forEach((b,i)=>b.classList.toggle('on',i===idx));
+ if(dk!==lastDk){lastDk=dk;calY=d.getFullYear();calM=d.getMonth();if(tab===1)renderCal()}
+ // Observer sky: camera sits on the pin, "up" is the local zenith, so hemisphere tilt of the lit side comes out right
+ const [alt,az]=sky(),a=Math.max(-80,Math.min(80,alt));
+ pip.position.copy(pinW).addScaledVector(_z,.1);pip.up.copy(_z);pip.lookAt(mw);
+ $('ph').textContent=`${obs.name}, ${obs.lat<0?'southern':'northern'} hemisphere\nMoon altitude ${alt.toFixed(0)}°, azimuth ${az.toFixed(0)}°${alt<0?' (below horizon)':''}`;
+ $('hz').style.top=50+50*Math.tan(a*D2R)/Math.tan(6*D2R)+'%'; // horizon line sits alt degrees below the Moon (inset spans 12 degrees)
+ applyVis();
+ // Main view
+ const W=innerWidth,H=innerHeight;
+ renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);renderer.render(scene,cam);
+ // View from Earth
+ const r=$('pip').getBoundingClientRect();
+ sun.visible=glow.visible=ring.visible=earth.visible=false;labels.forEach(l=>l.visible=false);
+ renderer.setScissorTest(true);
+ renderer.setViewport(r.left,H-r.bottom,r.width,r.height);renderer.setScissor(r.left,H-r.bottom,r.width,r.height);
+ renderer.render(scene,pip);
+ sun.visible=glow.visible=earth.visible=true;
+}
+setObs('Bandung',-6.9175,107.6191);setView('free');frame();
+</script></body></html>
