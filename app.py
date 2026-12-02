@@ -529,6 +529,21 @@ html.gsap-ready .reveal{opacity:0;transform:translateY(32px)}footer{background:v
 const DATA = __DATA__;
 const LIVE = __LIVE__;
 let lang = 'en';
+
+function fmt(value, digits = 1) {
+ const number = Number(value);
+
+ if (!Number.isFinite(number)) return '—';
+
+ return number.toLocaleString(
+  lang === 'id' ? 'id-ID' : 'en-US',
+  {
+   minimumFractionDigits: digits,
+   maximumFractionDigits: digits
+  }
+ );
+}
+
 const byDate = new Map(DATA.map(item => [item.date, item]));
 
 function phaseName(value) {
