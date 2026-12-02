@@ -11,6 +11,7 @@ import pandas as pd
 import requests
 import streamlit as st
 import streamlit.components.v1 as components
+from streamlit_autorefresh import st_autorefresh
 
 st.set_page_config(
     page_title="VIDENICHI — The Lunar Archive",
@@ -19,8 +20,18 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+# Muat ulang data NASA/JPL otomatis setiap 15 menit.
+st_autorefresh(interval=15 * 60 * 1000, key="videnichi_live_refresh")
+
 # app.py dan dataset_moon_phase.xlsx berada di folder yang sama.
-DATA_FILE = Path(__file__).parent / "dataset_moon_phase.xlsx"
+APP_DIR = Path(__file__).parent
+# Menerima nama workbook yang sudah diganti: pilih file .xlsx yang tersedia.
+_excel_files = sorted(
+    f for f in APP_DIR.glob("*.xlsx")
+    if not f.name.startswith("~$") and f.name.lower() != "requirements.xlsx"
+)
+DATA_FILE = next((f for f in _excel_files if f.name.lower() == "dataset_moon_phase.xlsx"),
+                 _excel_files[0] if _excel_files else APP_DIR / "dataset_moon_phase.xlsx")
 JPL_API = "https://ssd-api.jpl.nasa.gov/api/horizons.api"
 LOCAL_TZ = ZoneInfo("Asia/Jakarta")
 
@@ -37,7 +48,7 @@ def find_column(columns, keywords):
 def load_data(file_path, modified_time):
     path = Path(file_path)
     if not path.exists():
-        return pd.DataFrame(), "File dataset_moon_phase.xlsx tidak ditemukan."
+        return pd.DataFrame(), "File Excel dataset tidak ditemukan. Upload file .xlsx ke folder yang sama dengan app.py."
 
     try:
         sheets = pd.read_excel(path, sheet_name=None)
@@ -92,6 +103,18 @@ def load_data(file_path, modified_time):
     if result.empty:
         return pd.DataFrame(), f"Tidak ada tanggal valid di sheet {sheet_name}."
 
+    # Jika kolom fase kosong/tidak tersedia, isi label estimasi dari tanggal.
+    # Label asli Excel tetap dipakai jika memang tersedia.
+    reference_new_moon = datetime(2000, 1, 6, 18, 14, tzinfo=ZoneInfo("UTC"))
+    def phase_for_record(row):
+        value = str(row["phase"]).strip()
+        if value and value.lower() not in {"unknown", "nan", "none", "<na>"}:
+            return value
+        day = datetime.fromisoformat(str(row["date"])).replace(tzinfo=ZoneInfo("UTC"))
+        age = ((day - reference_new_moon).total_seconds() / 86400) % 29.530588853
+        return phase_from_age(age)
+    result["phase"] = result.apply(phase_for_record, axis=1)
+
     # Samakan iluminasi ke persen jika workbook menyimpan pecahan 0–1.
     illum_numeric = pd.to_numeric(result["illumination"], errors="coerce")
     valid_illum = illum_numeric.dropna()
@@ -127,7 +150,7 @@ def parse_horizons_result(result_text):
         # Kolom pertama adalah waktu; kolom berikutnya berisi quantity 10, 20, 24.
         numeric = []
         for cell in row[1:]:
-            match = re.search(r"[-+]?\d+(?:\.\d+)?", cell.replace(",", ""))
+            match = re.search(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][-+]?\d+)?", cell.replace(",", ""))
             numeric.append(float(match.group()) if match else None)
         numeric = [v for v in numeric if v is not None]
         if len(numeric) >= 4:
@@ -141,42 +164,52 @@ def parse_horizons_result(result_text):
     raise ValueError("Format tabel NASA/JPL tidak dikenali.")
 
 
-@st.cache_data(ttl=1800, show_spinner=False)
+@st.cache_data(ttl=900, show_spinner=False)
 def get_live_moon(date_time_iso):
-    """
-    Data geosentrik Bulan dari JPL Horizons.
-    Cache 30 menit agar data diperbarui berkala tanpa membebani layanan.
-    """
+    """Ambil ephemeris Bulan dari NASA/JPL Horizons (cache 15 menit)."""
     moment = datetime.fromisoformat(date_time_iso)
+    utc_moment = moment.astimezone(ZoneInfo("UTC"))
+    utc_stamp = utc_moment.strftime("%Y-%m-%d %H:%M")
     local_stamp = moment.strftime("%Y-%m-%d %H:%M")
-    params = {
+
+    common = {
         "format": "json",
-        "COMMAND": "'301'",
-        "OBJ_DATA": "'NO'",
-        "MAKE_EPHEM": "'YES'",
-        "EPHEM_TYPE": "'OBSERVER'",
-        "CENTER": "'500@399'",
-        "TLIST": f"'{local_stamp}'",
-        "TLIST_TYPE": "'CAL'",
-        "TIME_TYPE": "'UT'",
-        "TIME_ZONE": "'+07:00'",
-        "QUANTITIES": "'10,20,24'",
-        "RANGE_UNITS": "'KM'",
-        "CSV_FORMAT": "'YES'",
-        "CAL_FORMAT": "'CAL'",
+        "COMMAND": "301",
+        "OBJ_DATA": "NO",
+        "MAKE_EPHEM": "YES",
+        "EPHEM_TYPE": "OBSERVER",
+        "CENTER": "500@399",
+        "TIME_TYPE": "UT",
+        "QUANTITIES": "10,20,24",
+        "RANGE_UNITS": "KM",
+        "CSV_FORMAT": "YES",
+        "CAL_FORMAT": "CAL",
     }
-    response = requests.get(JPL_API, params=params, timeout=25)
+    # Horizons lebih konsisten menerima satu rentang pendek dibanding TLIST
+    # untuk satu timestamp. Minta dua titik agar baris ephemeris tetap terbentuk.
+    params = {
+        **common,
+        "START_TIME": utc_stamp,
+        "STOP_TIME": (utc_moment + timedelta(minutes=2)).strftime("%Y-%m-%d %H:%M"),
+        "STEP_SIZE": "1 m",
+    }
+    response = requests.get(JPL_API, params=params, timeout=30,
+                            headers={"User-Agent": "VIDENICHI-Moon-Phase/1.0"})
     response.raise_for_status()
     payload = response.json()
     if payload.get("error"):
-        raise ValueError(payload["error"])
-    values = parse_horizons_result(payload.get("result", ""))
+        raise ValueError(str(payload["error"]))
+    result_text = payload.get("result", "")
+    try:
+        values = parse_horizons_result(result_text)
+    except Exception:
+        # Tampilkan pesan kesalahan Horizons yang sesungguhnya jika API menolak query.
+        if "$$SOE" not in result_text:
+            raise ValueError(result_text[-1200:] or "NASA/JPL tidak mengembalikan data.")
+        raise
 
-    # Umur siklus dipakai hanya untuk memberi nama fase waxing/waning.
-    # Nilai iluminasi, jarak, dan sudut fase berasal dari Horizons.
     reference_new_moon = datetime(2000, 1, 6, 18, 14, tzinfo=ZoneInfo("UTC"))
-    age_days = ((moment.astimezone(ZoneInfo("UTC")) - reference_new_moon).total_seconds()
-                / 86400) % 29.530588853
+    age_days = ((utc_moment - reference_new_moon).total_seconds() / 86400) % 29.530588853
     values["phase"] = phase_from_age(age_days)
     values["age"] = age_days
     values["timestamp"] = local_stamp
@@ -217,8 +250,7 @@ st.markdown(
 if df.empty:
     st.warning(status)
     st.caption(
-        "Pastikan dataset_moon_phase.xlsx berada satu folder dengan app.py "
-        "di branch yang dipakai Streamlit."
+        f"File yang dicari: {DATA_FILE.name}. Pastikan workbook .xlsx berada satu folder dengan app.py di branch Streamlit."
     )
 
 html = r"""
@@ -348,7 +380,7 @@ section{padding:110px 0}.head{display:flex;justify-content:space-between;align-i
  <p class="intro" data-en="Check today's NASA/JPL calculation, then browse the historical observations in your workbook." data-id="Lihat perhitungan NASA/JPL hari ini, lalu jelajahi catatan historis dari workbook.">Check today's NASA/JPL calculation, then browse the historical observations in your workbook.</p></div>
  <div class="panel reveal">
   <div class="live-card">
-   <div class="live-orb" id="liveOrb"></div>
+   <div><div class="live-orb" id="liveOrb"></div><div id="liveOrbLabel" class="live-time" style="text-align:center;margin-top:12px">Moon phase</div></div>
    <div>
     <div class="live-status" id="liveStatus">NASA/JPL · LIVE DATA</div>
     <div class="live-phase" id="livePhase">Loading today's Moon…</div>
@@ -369,7 +401,7 @@ section{padding:110px 0}.head{display:flex;justify-content:space-between;align-i
 <section id="simulator"><div class="wrap">
  <div class="head reveal"><div><div class="kicker" data-en="04 / MOON EXPLORER" data-id="04 / PENJELAJAH BULAN">04 / MOON EXPLORER</div><h2 class="title" data-en="Move through<br>the lunar record." data-id="Jelajahi<br>catatan Bulan.">Move through<br>the lunar record.</h2></div>
  <p class="intro" data-en="Move the slider to explore available observations from the Excel archive." data-id="Geser pengatur untuk menjelajahi data pengamatan dari arsip Excel.">Move the slider to explore available observations from the Excel archive.</p></div>
- <div class="sim"><div class="sim-stage reveal"><div class="sim-moon" id="simMoon"></div></div>
+ <div class="sim"><div class="sim-stage reveal" style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px"><div class="sim-moon" id="simMoon"></div><div id="simMoonLabel" style="font:15px var(--mono);letter-spacing:1px;color:#e8e1ee;text-align:center">—</div></div>
  <div class="reveal"><div class="kicker" data-en="SELECT AN OBSERVATION" data-id="PILIH PENGAMATAN">SELECT AN OBSERVATION</div><h3 id="simPhase" style="font:38px var(--serif)">Moon observation</h3>
  <p id="simDate" class="intro">—</p><input type="range" id="slider" min="0" max="0" value="0">
  <div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><small data-en="ILLUMINATION" data-id="PENCAHAYAAN">ILLUMINATION</small><strong id="simIllum">—</strong></div><div class="stat"><small data-en="DISTANCE" data-id="JARAK">DISTANCE</small><strong id="simDist">—</strong></div></div></div></div>
@@ -427,8 +459,9 @@ const byDate = new Map(DATA.map(item => [item.date, item]));
 
 function phaseName(value) {
  if (lang === 'en') return value || 'Unknown';
- const names = {'New Moon':'Bulan Baru','Waxing Crescent':'Sabit Awal','First Quarter':'Perbani Awal','Waxing Gibbous':'Cembung Awal','Full Moon':'Purnama','Waning Gibbous':'Cembung Akhir','Last Quarter':'Perbani Akhir','Third Quarter':'Perbani Akhir','Waning Crescent':'Sabit Akhir'};
- return names[value] || value || 'Tidak diketahui';
+ const names = {'New Moon':'Bulan Baru','Waxing Crescent':'Sabit Awal','First Quarter':'Perbani Awal','Waxing Gibbous':'Cembung Awal','Full Moon':'Purnama','Waning Gibbous':'Cembung Akhir','Last Quarter':'Perbani Akhir','Third Quarter':'Perbani Akhir','Waning Crescent':'Sabit Akhir','New':'Bulan Baru','Full':'Purnama'};
+ const key = String(value || '').trim();
+ return names[key] || (key && key !== 'Unknown' ? key : (lang === 'id' ? 'Fase tidak diketahui' : 'Phase unavailable'));
 }
 function fmt(value, digits=2) {
  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
@@ -450,11 +483,13 @@ function updateLive() {
  if (!LIVE) {
   status.textContent = 'NASA/JPL · LIVE DATA UNAVAILABLE';
   document.getElementById('livePhase').textContent = lang === 'id' ? 'Data realtime belum tersedia' : 'Live data unavailable';
+  document.getElementById('liveOrbLabel').textContent = lang === 'id' ? 'Fase Bulan belum tersedia' : 'Moon phase unavailable';
   document.getElementById('liveError').textContent = __LIVE_ERROR__;
   return;
  }
  status.textContent = 'NASA/JPL HORIZONS · LIVE';
  document.getElementById('livePhase').textContent = phaseName(LIVE.phase);
+ document.getElementById('liveOrbLabel').textContent = phaseName(LIVE.phase);
  document.getElementById('liveTime').textContent = (lang === 'id' ? 'WAKTU BANDUNG/JAKARTA · ' : 'LOCAL TIME · ') + LIVE.timestamp + ' WIB';
  document.getElementById('liveIllum').textContent = fmt(LIVE.illumination, 1) + '%';
  document.getElementById('liveDist').textContent = fmt(LIVE.distance, 0) + ' km';
@@ -506,10 +541,12 @@ if (DATA.length) slider.max = DATA.length - 1;
 function updateSimulator() {
  if (!DATA.length) {
   document.getElementById('simPhase').textContent = lang === 'id' ? 'Dataset belum tersedia' : 'Dataset unavailable';
-  document.getElementById('simDate').textContent = ''; return;
+  document.getElementById('simDate').textContent = '';
+  document.getElementById('simMoonLabel').textContent = lang === 'id' ? 'Dataset belum tersedia' : 'Dataset unavailable'; return;
  }
  const item = DATA[Number(slider.value)];
  document.getElementById('simPhase').textContent = phaseName(item.phase);
+ document.getElementById('simMoonLabel').textContent = phaseName(item.phase);
  document.getElementById('simDate').textContent = item.date;
  document.getElementById('simIllum').textContent = item.illumination == null ? '—' : fmt(item.illumination)+'%';
  document.getElementById('simDist').textContent = item.distance == null ? '—' : fmt(item.distance)+' km';
@@ -535,7 +572,7 @@ if (illum.length && window.Chart) {
 } else {
  document.getElementById('chart').style.display='none';
  document.getElementById('chartEmpty').style.display='block';
- document.getElementById('chartEmpty').textContent = DATA.length ? 'No illumination values found in the detected worksheet.' : 'Dataset not available. Check dataset_moon_phase.xlsx.';
+ document.getElementById('chartEmpty').textContent = DATA.length ? 'No illumination values found in the detected worksheet.' : 'Dataset not available. Check the Excel workbook in the app folder.';
 }
 updateCalendar(); updateSimulator(); updateLive();
 
