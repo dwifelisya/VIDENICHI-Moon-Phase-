@@ -8,10 +8,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
-import requests
 import streamlit as st
 import streamlit.components.v1 as components
-from streamlit_autorefresh import st_autorefresh
 
 st.set_page_config(
     page_title="VIDENICHI — The Lunar Archive",
@@ -19,9 +17,6 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="collapsed",
 )
-
-# Muat ulang data NASA/JPL otomatis setiap 15 menit.
-st_autorefresh(interval=15 * 60 * 1000, key="videnichi_live_refresh")
 
 # app.py dan dataset_moon_phase.xlsx berada di folder yang sama.
 APP_DIR = Path(__file__).parent
@@ -32,7 +27,6 @@ _excel_files = sorted(
 )
 DATA_FILE = next((f for f in _excel_files if f.name.lower() == "dataset_moon_phase.xlsx"),
                  _excel_files[0] if _excel_files else APP_DIR / "dataset_moon_phase.xlsx")
-JPL_API = "https://ssd.jpl.nasa.gov/api/horizons.api"
 LOCAL_TZ = ZoneInfo("Asia/Jakarta")
 
 
@@ -138,113 +132,26 @@ def phase_from_age(age):
     return names[-1]
 
 
-def parse_horizons_result(result_text):
-    """Ambil baris data di antara penanda $$SOE dan $$EOE."""
-    if "$$SOE" not in result_text or "$$EOE" not in result_text:
-        raise ValueError("NASA/JPL tidak mengembalikan tabel ephemeris.")
-    body = result_text.split("$$SOE", 1)[1].split("$$EOE", 1)[0].strip()
-    rows = list(csv.reader(io.StringIO(body)))
-    for row in rows:
-        if not row:
-            continue
-        # Kolom pertama adalah waktu; kolom berikutnya berisi quantity 10, 20, 24.
-        numeric = []
-        for cell in row[1:]:
-            match = re.search(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][-+]?\d+)?", cell.replace(",", ""))
-            numeric.append(float(match.group()) if match else None)
-        numeric = [v for v in numeric if v is not None]
-        if len(numeric) >= 4:
-            # Quantity 10 = illuminated fraction (%); 20 = range (km) dan range-rate;
-            # 24 = phase angle (derajat).
-            return {
-                "illumination": numeric[0],
-                "distance": numeric[1],
-                "phase_angle": numeric[3],
-            }
-    raise ValueError("Format tabel NASA/JPL tidak dikenali.")
-
-
-@st.cache_data(ttl=900, show_spinner=False)
-def get_live_moon(date_time_iso):
-    """Ambil ephemeris Bulan dari NASA/JPL Horizons (cache 15 menit)."""
-    moment = datetime.fromisoformat(date_time_iso)
-    utc_moment = moment.astimezone(ZoneInfo("UTC"))
-    utc_stamp = utc_moment.strftime("%Y-%m-%d %H:%M")
-    local_stamp = moment.strftime("%Y-%m-%d %H:%M")
-
-    common = {
-        "format": "json",
-        "COMMAND": "301",
-        "OBJ_DATA": "NO",
-        "MAKE_EPHEM": "YES",
-        "EPHEM_TYPE": "OBSERVER",
-        "CENTER": "500@399",
-        "TIME_TYPE": "UT",
-        "QUANTITIES": "10,20,24",
-        "RANGE_UNITS": "KM",
-        "CSV_FORMAT": "YES",
-        "CAL_FORMAT": "CAL",
-    }
-    # Horizons lebih konsisten menerima satu rentang pendek dibanding TLIST
-    # untuk satu timestamp. Minta dua titik agar baris ephemeris tetap terbentuk.
-    params = {
-        **common,
-        "START_TIME": utc_stamp,
-        "STOP_TIME": (utc_moment + timedelta(minutes=2)).strftime("%Y-%m-%d %H:%M"),
-        "STEP_SIZE": "1 m",
-    }
-    response = requests.get(JPL_API, params=params, timeout=30,
-                            headers={"User-Agent": "VIDENICHI-Moon-Phase/1.0"})
-    response.raise_for_status()
-    payload = response.json()
-    if payload.get("error"):
-        raise ValueError(str(payload["error"]))
-    result_text = payload.get("result", "")
-    try:
-        values = parse_horizons_result(result_text)
-    except Exception:
-        # Tampilkan pesan kesalahan Horizons yang sesungguhnya jika API menolak query.
-        if "$$SOE" not in result_text:
-            raise ValueError(result_text[-1200:] or "NASA/JPL tidak mengembalikan data.")
-        raise
-
-    reference_new_moon = datetime(2000, 1, 6, 18, 14, tzinfo=ZoneInfo("UTC"))
-    age_days = ((utc_moment - reference_new_moon).total_seconds() / 86400) % 29.530588853
-    values["phase"] = phase_from_age(age_days)
-    values["age"] = age_days
-    values["timestamp"] = local_stamp
-    values["source"] = "NASA/JPL Horizons"
-    return values
-
-
 modified_time = DATA_FILE.stat().st_mtime if DATA_FILE.exists() else 0
 df, status = load_data(str(DATA_FILE), modified_time)
 records = df.to_dict(orient="records") if not df.empty else []
 data_json = json.dumps(records, ensure_ascii=False, default=str)
 
 now_local = datetime.now(LOCAL_TZ).replace(second=0, microsecond=0)
-try:
-    live_data = get_live_moon(now_local.isoformat())
-    live_status = "LIVE"
-    live_error = ""
-except Exception as exc:
-    # Tetap tampilkan nama fase berdasarkan siklus sinodis jika layanan Horizons
-    # sedang tidak dapat diakses. Ini bukan hasil observasi mentah NASA/JPL.
-    reference_new_moon = datetime(2000, 1, 6, 18, 14, tzinfo=ZoneInfo("UTC"))
-    utc_now = now_local.astimezone(ZoneInfo("UTC"))
-    age_days = ((utc_now - reference_new_moon).total_seconds() / 86400) % 29.530588853
-    illumination = (1 - math.cos(2 * math.pi * age_days / 29.530588853)) * 50
-    live_data = {
-        "phase": phase_from_age(age_days),
-        "age": age_days,
-        "illumination": illumination,
-        "distance": None,
-        "phase_angle": None,
-        "timestamp": now_local.strftime("%Y-%m-%d %H:%M"),
-        "source": "Lunar cycle calculation",
-    }
-    live_status = "CALCULATED"
-    live_error = ""
+reference_new_moon = datetime(2000, 1, 6, 18, 14, tzinfo=ZoneInfo("UTC"))
+utc_now = now_local.astimezone(ZoneInfo("UTC"))
+age_days = ((utc_now - reference_new_moon).total_seconds() / 86400) % 29.530588853
+illumination = (1 - math.cos(2 * math.pi * age_days / 29.530588853)) * 50
+live_data = {
+    "phase": phase_from_age(age_days),
+    "age": age_days,
+    "illumination": illumination,
+    "distance": None,
+    "phase_angle": None,
+    "timestamp": now_local.strftime("%Y-%m-%d %H:%M"),
+    "source": "Astronomical lunar-cycle calculation",
+}
+live_error = ""
 
 live_json = json.dumps(live_data, ensure_ascii=False) if live_data else "null"
 
@@ -277,6 +184,7 @@ html = r"""
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/suncalc@1.9.0/suncalc.js"></script>
 <style>
 :root{--paper:#efede7;--ink:#242126;--muted:#77727a;--line:#d4cfd0;--purple:#75618f;--dark:#17151d;--serif:'Playfair Display',serif;--sans:'DM Sans',sans-serif;--mono:'DM Mono',monospace}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);overflow-x:hidden}a{color:inherit;text-decoration:none}button,input{font:inherit}
@@ -396,24 +304,23 @@ section{padding:110px 0}.head{display:flex;justify-content:space-between;align-i
   <div class="live-card">
    <div><div class="live-orb" id="liveOrb"></div><div id="liveOrbLabel" class="live-time" style="text-align:center;margin-top:12px">Moon phase</div></div>
    <div>
-    <div class="live-status" id="liveStatus">NASA/JPL · LIVE DATA</div>
+    <div class="live-status" id="liveStatus">LIVE · CURRENT DATE &amp; TIME</div>
     <div class="live-phase" id="livePhase">Loading today's Moon…</div>
     <div class="live-time" id="liveTime">—</div>
     <p id="liveWhy" class="intro" style="max-width:650px;margin-top:18px" data-en="The Moon's phase depends on how much of its sunlit half is visible from Earth." data-id="Fase Bulan ditentukan oleh seberapa banyak bagian Bulan yang terkena cahaya Matahari terlihat dari Bumi.">The Moon's phase depends on how much of its sunlit half is visible from Earth.</p>
    </div>
   </div>
-  <div class="kicker" style="color:#c7bdcf" data-en="LOOK UP AN ARCHIVE OBSERVATION" data-id="CARI DATA ARSIP">LOOK UP AN ARCHIVE OBSERVATION</div>
-  <div style="display:flex;gap:12px;flex-wrap:wrap;margin:22px 0"><input type="date" id="date"><button class="lang" id="latest" data-en="LATEST DATE" data-id="TANGGAL TERAKHIR">LATEST DATE</button></div>
+  <div class="kicker" style="color:#c7bdcf" data-en="CHOOSE ANY DATE" data-id="PILIH TANGGAL APA PUN">CHOOSE ANY DATE</div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin:22px 0"><input type="date" id="date"><button class="lang" id="latest" data-en="TODAY" data-id="HARI INI">TODAY</button></div>
   <div id="calout"></div><p class="note" id="calnote"></p>
-  <p class="note" id="liveError" style="color:#d8cfdf"></p>
  </div>
 </div></section>
 <section id="simulator"><div class="wrap">
  <div class="head reveal"><div><div class="kicker" data-en="04 / MOON EXPLORER" data-id="04 / PENJELAJAH BULAN">04 / MOON EXPLORER</div><h2 class="title" data-en="Move through<br>the lunar record." data-id="Jelajahi<br>catatan Bulan.">Move through<br>the lunar record.</h2></div>
- <p class="intro" data-en="Move the slider to explore available observations from the Excel archive." data-id="Geser pengatur untuk menjelajahi data pengamatan dari arsip Excel.">Move the slider to explore available observations from the Excel archive.</p></div>
+ <p class="intro" data-en="Choose any date to explore the Moon phase and its appearance." data-id="Pilih tanggal apa pun untuk melihat fase dan bentuk Bulan.">Choose any date to explore the Moon phase and its appearance.</p></div>
  <div class="sim"><div class="sim-stage reveal" style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px"><div class="sim-moon" id="simMoon"></div><div id="simMoonLabel" style="font:15px var(--mono);letter-spacing:1px;color:#e8e1ee;text-align:center">—</div></div>
- <div class="reveal"><div class="kicker" data-en="SELECT AN OBSERVATION" data-id="PILIH PENGAMATAN">SELECT AN OBSERVATION</div><h3 id="simPhase" style="font:38px var(--serif)">Moon observation</h3>
- <p id="simDate" class="intro">—</p><input type="range" id="slider" min="0" max="0" value="0">
+ <div class="reveal"><div class="kicker" data-en="SELECT A DATE" data-id="PILIH TANGGAL">SELECT A DATE</div><h3 id="simPhase" style="font:38px var(--serif)">Moon observation</h3>
+ <p id="simDate" class="intro">—</p><input type="date" id="explorerDate">
  <p id="simWhy" class="intro" style="margin-top:20px">—</p></div></div>
 </div></section>
 <section id="data"><div class="wrap">
@@ -424,10 +331,10 @@ section{padding:110px 0}.head{display:flex;justify-content:space-between;align-i
  <div class="stat reveal"><small data-en="AVERAGE DISTANCE" data-id="RATA-RATA JARAK">AVERAGE DISTANCE</small><strong id="avgD">—</strong></div></div>
  <div class="archive"><div class="rows reveal">
  <div class="row"><small>01</small><div><h3 data-en="Observation period" data-id="Periode pengamatan">Observation period</h3><p id="period">—</p></div>↗</div>
- <div class="row"><small>02</small><div><h3 data-en="Live source" data-id="Sumber realtime">Live source</h3><p>NASA/JPL Horizons API</p></div>↗</div>
+ <div class="row"><small>02</small><div><h3 data-en="Live source" data-id="Sumber realtime">Live source</h3><p>Lunar-cycle calculation</p></div>↗</div>
  <div class="row"><small>03</small><div><h3 data-en="Archive source" data-id="Sumber arsip">Archive source</h3><p>Excel workbook · Python · Pandas</p></div>↗</div></div>
  <div class="chart reveal"><div class="kicker" data-en="ILLUMINATION OVER TIME · EXCEL ARCHIVE" data-id="PENCAHAYAAN DARI WAKTU KE WAKTU · ARSIP EXCEL">ILLUMINATION OVER TIME · EXCEL ARCHIVE</div><canvas id="chart"></canvas><p id="chartEmpty" class="note" style="color:#77727a;display:none"></p></div></div>
- <p class="note" style="color:#77727a" data-en="Live values come from NASA/JPL Horizons. Calendar archive, explorer, and historical chart values come from the uploaded workbook." data-id="Nilai realtime berasal dari NASA/JPL Horizons. Kalender arsip, penjelajah, dan grafik historis berasal dari workbook yang diunggah.">Live values come from NASA/JPL Horizons. Calendar archive, explorer, and historical chart values come from the uploaded workbook.</p>
+ <p class="note" style="color:#77727a" data-en="Current and selected-date phases are calculated from the lunar cycle. Historical measurements remain in the uploaded Excel archive." data-id="Fase tanggal saat ini dan tanggal pilihan dihitung dari siklus Bulan. Data pengukuran historis tetap disimpan dalam arsip Excel.">Current and selected-date phases are calculated from the lunar cycle. Historical measurements remain in the uploaded Excel archive.</p>
 </div></section>
 <section id="science"><div class="wrap">
  <div class="head reveal"><div><div class="kicker" data-en="06 / ASTRONOMY NOTES" data-id="06 / CATATAN ASTRONOMI">06 / ASTRONOMY NOTES</div><h2 class="title" data-en="The science<br>behind the light." data-id="Ilmu di balik<br>cahaya Bulan.">The science<br>behind the light.</h2></div>
@@ -441,9 +348,9 @@ section{padding:110px 0}.head{display:flex;justify-content:space-between;align-i
 </div></section>
 <section id="method"><div class="wrap">
  <div class="head reveal"><div><div class="kicker" data-en="07 / PROJECT METHOD" data-id="07 / METODE PROYEK">07 / PROJECT METHOD</div><h2 class="title" data-en="From raw data<br>to discovery." data-id="Dari data mentah<br>menjadi pengetahuan.">From raw data<br>to discovery.</h2></div>
- <p class="intro" data-en="NASA/JPL ephemeris data and the Excel archive are processed into an interactive experience." data-id="Data ephemeris NASA/JPL dan arsip Excel diolah menjadi pengalaman interaktif.">NASA/JPL ephemeris data and the Excel archive are processed into an interactive experience.</p></div>
+ <p class="intro" data-en="The lunar-cycle calculation and Excel archive are processed into an interactive experience." data-id="Perhitungan siklus Bulan dan arsip Excel diolah menjadi pengalaman interaktif.">The lunar-cycle calculation and Excel archive are processed into an interactive experience.</p></div>
  <div class="rows">
- <div class="row reveal"><small>01</small><div><h3 data-en="Collect" data-id="Mengumpulkan">Collect</h3><p data-en="Retrieve current ephemeris from NASA/JPL and load historical workbook records." data-id="Mengambil ephemeris terkini dari NASA/JPL dan memuat catatan historis workbook.">Retrieve current ephemeris from NASA/JPL and load historical workbook records.</p></div>↗</div>
+ <div class="row reveal"><small>01</small><div><h3 data-en="Collect" data-id="Mengumpulkan">Collect</h3><p data-en="Calculate the current lunar phase and load historical workbook records." data-id="Menghitung fase Bulan terkini dan memuat catatan historis workbook.">Calculate the current lunar phase and load historical workbook records.</p></div>↗</div>
  <div class="row reveal"><small>02</small><div><h3 data-en="Process" data-id="Mengolah">Process</h3><p data-en="Read, validate, and organize observations with Python and Pandas." data-id="Membaca, memvalidasi, dan mengolah pengamatan dengan Python dan Pandas.">Read, validate, and organize observations with Python and Pandas.</p></div>↗</div>
  <div class="row reveal"><small>03</small><div><h3 data-en="Visualize" data-id="Memvisualisasikan">Visualize</h3><p data-en="Present current conditions and historical patterns through the lunar interface." data-id="Menyajikan kondisi terkini dan pola historis melalui antarmuka Bulan.">Present current conditions and historical patterns through the lunar interface.</p></div>↗</div>
  </div>
@@ -500,40 +407,65 @@ function phaseExplanation(value) {
  return lang === 'id' ? (id[key] || 'Bentuk Bulan yang terlihat berubah karena posisi relatif Matahari, Bumi, dan Bulan selama Bulan mengorbit Bumi.') : (en[key] || 'The Moon’s appearance changes as the relative positions of the Sun, Earth, and Moon change during the lunar orbit.');
 }
 
-function fmt(value, digits=2) {
- if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
- return Number(value).toLocaleString(lang === 'id' ? 'id-ID' : 'en-US', {maximumFractionDigits:digits});
+const SYNODIC_MONTH = 29.530588853;
+const NEW_MOON_REFERENCE = Date.UTC(2000, 0, 6, 18, 14, 0);
+function calculateMoonState(dateValue) {
+ const date = dateValue instanceof Date ? dateValue : new Date(dateValue);
+ // SunCalc menghitung iluminasi dan posisi fase berdasarkan tanggal/waktu pilihan.
+ // Rumus siklus sinodis menjadi fallback jika CDN tidak dapat dimuat.
+ if (window.SunCalc && typeof SunCalc.getMoonIllumination === 'function') {
+  const result = SunCalc.getMoonIllumination(date);
+  const p = result.phase;
+  let phase;
+  if (p < 0.03 || p >= 0.97) phase = 'New Moon';
+  else if (p < 0.22) phase = 'Waxing Crescent';
+  else if (p < 0.28) phase = 'First Quarter';
+  else if (p < 0.47) phase = 'Waxing Gibbous';
+  else if (p < 0.53) phase = 'Full Moon';
+  else if (p < 0.72) phase = 'Waning Gibbous';
+  else if (p < 0.78) phase = 'Last Quarter';
+  else phase = 'Waning Crescent';
+  return {phase, illumination: result.fraction * 100, waxing: p < 0.5, age: p * SYNODIC_MONTH};
+ }
+ const age = ((date.getTime() - NEW_MOON_REFERENCE) / 86400000 % SYNODIC_MONTH + SYNODIC_MONTH) % SYNODIC_MONTH;
+ const illumination = (1 - Math.cos(2 * Math.PI * age / SYNODIC_MONTH)) * 50;
+ const waxing = age < SYNODIC_MONTH / 2;
+ let phase;
+ if (age < 1.845 || age >= 27.677) phase = 'New Moon';
+ else if (age < 5.536) phase = 'Waxing Crescent';
+ else if (age < 9.226) phase = 'First Quarter';
+ else if (age < 12.915) phase = 'Waxing Gibbous';
+ else if (age < 16.606) phase = 'Full Moon';
+ else if (age < 20.296) phase = 'Waning Gibbous';
+ else if (age < 23.987) phase = 'Last Quarter';
+ else phase = 'Waning Crescent';
+ return {phase, illumination, waxing, age};
 }
 function setMoonVisual(element, illumination, phase) {
- if (!element || illumination == null) return;
- const pct = Math.max(0, Math.min(100, Number(illumination)));
+ if (!element) return;
+ const pct = Math.max(0, Math.min(100, Number(illumination) || 0));
+ const waxing = /Waxing|New Moon|First Quarter/i.test(phase || '');
  element.style.setProperty('--illum', pct);
- // Waxing dan waning diberi arah pencahayaan berbeda.
- const waxing = /Waxing|New Moon/i.test(phase || '');
  element.style.setProperty('--wax', waxing ? '1' : '-1');
  const shadowCenter = waxing ? 50 - pct : 50 + pct;
  element.style.setProperty('--shadow-x', `${shadowCenter}%`);
  element.style.setProperty('--shadow', `${100-pct}%`);
 }
+function formatDate(date) {
+ const y = date.getFullYear(), m = String(date.getMonth()+1).padStart(2,'0'), d = String(date.getDate()).padStart(2,'0');
+ return `${y}-${m}-${d}`;
+}
 function updateLive() {
- const status = document.getElementById('liveStatus');
- if (!LIVE) {
-  status.textContent = lang === 'id' ? 'FASE BULAN · PERHITUNGAN SIKLUS' : 'MOON PHASE · CYCLE CALCULATION';
-  document.getElementById('livePhase').textContent = lang === 'id' ? 'Fase belum dapat dimuat' : 'Phase could not be loaded';
-  document.getElementById('liveOrbLabel').textContent = lang === 'id' ? 'Periksa koneksi data' : 'Check data connection';
-  document.getElementById('liveWhy').textContent = __LIVE_ERROR__;
-  document.getElementById('liveError').textContent = '';
-  return;
- }
- status.textContent = LIVE.source === 'NASA/JPL Horizons' ? 'NASA/JPL · LIVE' : (lang === 'id' ? 'FASE BULAN · HASIL PERHITUNGAN' : 'MOON PHASE · CALCULATED');
- document.getElementById('livePhase').textContent = phaseName(LIVE.phase);
- document.getElementById('liveOrbLabel').textContent = phaseName(LIVE.phase);
- document.getElementById('liveTime').textContent = (lang === 'id' ? 'WAKTU LOKAL · ' : 'LOCAL TIME · ') + LIVE.timestamp + ' WIB';
- document.getElementById('liveWhy').textContent = phaseExplanation(LIVE.phase);
- document.getElementById('liveError').textContent = '';
- setMoonVisual(document.getElementById('liveOrb'), LIVE.illumination, LIVE.phase);
- setMoonVisual(document.getElementById('heroMoon'), LIVE.illumination, LIVE.phase);
- document.querySelectorAll('#about .moon').forEach(el => setMoonVisual(el, LIVE.illumination, LIVE.phase));
+ const now = new Date();
+ const state = calculateMoonState(now);
+ document.getElementById('liveStatus').textContent = lang === 'id' ? 'FASE BULAN · DIPERBARUI OTOMATIS' : 'MOON PHASE · AUTO-UPDATED';
+ document.getElementById('livePhase').textContent = phaseName(state.phase);
+ document.getElementById('liveOrbLabel').textContent = phaseName(state.phase);
+ document.getElementById('liveTime').textContent = (lang === 'id' ? 'WAKTU PERANGKAT · ' : 'YOUR LOCAL TIME · ') + now.toLocaleString(lang === 'id' ? 'id-ID' : 'en-US');
+ document.getElementById('liveWhy').textContent = phaseExplanation(state.phase);
+ setMoonVisual(document.getElementById('liveOrb'), state.illumination, state.phase);
+ setMoonVisual(document.getElementById('heroMoon'), state.illumination, state.phase);
+ document.querySelectorAll('#about .moon').forEach(el => setMoonVisual(el, state.illumination, state.phase));
 }
 function setLanguage(next) {
  lang = next;
@@ -544,48 +476,39 @@ function setLanguage(next) {
 document.getElementById('lang').addEventListener('click', () => setLanguage(lang === 'en' ? 'id' : 'en'));
 
 const dateInput = document.getElementById('date');
-if (DATA.length) {
- dateInput.min = DATA[0].date; dateInput.max = DATA[DATA.length-1].date; dateInput.value = DATA[DATA.length-1].date;
-}
+const today = new Date();
+dateInput.value = formatDate(today);
 function updateCalendar() {
+ const selected = dateInput.value ? new Date(dateInput.value + 'T12:00:00') : new Date();
+ const state = calculateMoonState(selected);
  const output = document.getElementById('calout');
  const note = document.getElementById('calnote');
- if (!DATA.length) {
-  output.innerHTML = '<p class="empty">Dataset belum terbaca. Periksa file Excel dan kolom tanggal.</p>';
-  note.textContent = ''; return;
- }
- const item = byDate.get(dateInput.value);
- if (!item) {
-  output.innerHTML = '<p class="empty">' + (lang === 'id' ? 'Tidak ada data arsip untuk tanggal ini.' : 'No archive observation for this date.') + '</p>';
-  note.textContent = DATA[0].date + ' — ' + DATA[DATA.length-1].date; return;
- }
- output.innerHTML = `<div class="kicker">${lang === 'id' ? 'FASE BULAN PADA TANGGAL INI' : 'MOON PHASE ON THIS DATE'}</div>
- <h2 style="font:clamp(30px,5vw,52px) var(--serif);margin:12px 0 14px">${phaseName(item.phase)}</h2>
- <div class="result"><div><span>${lang === 'id' ? 'TANGGAL' : 'DATE'}</span><strong>${item.date}</strong></div></div>
- <p class="intro" style="margin-top:18px">${phaseExplanation(item.phase)}</p>`;
- note.textContent = lang === 'id' ? 'Nama fase diambil dari dataset Excel. Jika label fase kosong, website memperkirakannya dari siklus Bulan.' : 'The phase name comes from the Excel archive. If its phase label is blank, the website estimates it from the lunar cycle.';
+ output.innerHTML = `<div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:22px">
+ <div class="live-orb" id="calendarMoon" style="width:125px;flex:0 0 125px"></div>
+ <div><div class="kicker">${lang === 'id' ? 'FASE BULAN PADA TANGGAL PILIHAN' : 'MOON PHASE ON SELECTED DATE'}</div>
+ <h2 style="font:clamp(30px,5vw,52px) var(--serif);margin:10px 0">${phaseName(state.phase)}</h2>
+ <p class="intro" style="margin:0">${selected.toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</p></div></div>
+ <p class="intro" style="margin-top:22px">${phaseExplanation(state.phase)}</p>`;
+ setMoonVisual(document.getElementById('calendarMoon'), state.illumination, state.phase);
+ note.textContent = lang === 'id' ? 'Fase dan visual Bulan dihitung otomatis dari tanggal yang dipilih.' : 'The Moon phase and visual are calculated automatically from the selected date.';
 }
 dateInput.addEventListener('change', updateCalendar);
 document.getElementById('latest').addEventListener('click', () => {
- if (DATA.length) { dateInput.value = DATA[DATA.length-1].date; updateCalendar(); }
+ dateInput.value = formatDate(new Date()); updateCalendar();
 });
 
-const slider = document.getElementById('slider');
-if (DATA.length) slider.max = DATA.length - 1;
+const explorerDate = document.getElementById('explorerDate');
+explorerDate.value = formatDate(today);
 function updateSimulator() {
- if (!DATA.length) {
-  document.getElementById('simPhase').textContent = lang === 'id' ? 'Dataset belum tersedia' : 'Dataset unavailable';
-  document.getElementById('simDate').textContent = '';
-  document.getElementById('simMoonLabel').textContent = lang === 'id' ? 'Dataset belum tersedia' : 'Dataset unavailable'; return;
- }
- const item = DATA[Number(slider.value)];
- document.getElementById('simPhase').textContent = phaseName(item.phase);
- document.getElementById('simMoonLabel').textContent = phaseName(item.phase);
- document.getElementById('simDate').textContent = item.date;
- document.getElementById('simWhy').textContent = phaseExplanation(item.phase);
- setMoonVisual(document.getElementById('simMoon'), item.illumination, item.phase);
+ const selected = explorerDate.value ? new Date(explorerDate.value + 'T12:00:00') : new Date();
+ const state = calculateMoonState(selected);
+ document.getElementById('simPhase').textContent = phaseName(state.phase);
+ document.getElementById('simMoonLabel').textContent = phaseName(state.phase);
+ document.getElementById('simDate').textContent = selected.toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+ document.getElementById('simWhy').textContent = phaseExplanation(state.phase);
+ setMoonVisual(document.getElementById('simMoon'), state.illumination, state.phase);
 }
-slider.addEventListener('input', updateSimulator);
+explorerDate.addEventListener('change', updateSimulator);
 
 const illum = DATA.filter(item => item.illumination !== null && !Number.isNaN(Number(item.illumination)));
 const dist = DATA.filter(item => item.distance !== null && !Number.isNaN(Number(item.distance)));
@@ -608,6 +531,7 @@ if (illum.length && window.Chart) {
  document.getElementById('chartEmpty').textContent = DATA.length ? 'No illumination values found in the detected worksheet.' : 'Dataset not available. Check the Excel workbook in the app folder.';
 }
 updateCalendar(); updateSimulator(); updateLive();
+setInterval(updateLive, 60 * 1000);
 
 // GSAP scroll effects remain as in the original design.
 if (window.gsap && window.ScrollTrigger) {
@@ -624,5 +548,4 @@ if (window.gsap && window.ScrollTrigger) {
 
 html = html.replace("__DATA__", data_json)
 html = html.replace("__LIVE__", live_json)
-html = html.replace("__LIVE_ERROR__", json.dumps(live_error, ensure_ascii=False))
 components.html(html, height=1100, scrolling=True)
