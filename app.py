@@ -278,6 +278,21 @@ def load_excel_table(path_string, modified_time):
 
 
 
+def load_live_and_model():
+    """Load current Horizons ephemeris and train/cache ML from Horizons history."""
+    cache_key = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
+    live = get_live_moon_data(cache_key)
+    history = get_historical_horizons_data()
+    if history.empty:
+        raise ValueError("Arsip ephemeris NASA/JPL kosong; model belum bisa dilatih.")
+    date_strings = tuple(
+        pd.to_datetime(history["date"], utc=True).dt.strftime("%Y-%m-%dT%H:%M:%SZ").tolist()
+    )
+    illumination_values = tuple(pd.to_numeric(history["illumination"], errors="coerce").tolist())
+    model = train_models(date_strings, illumination_values)
+    return live, model, history
+
+
 # -------------------- CINEMATIC SINGLE-PAGE EXPERIENCE --------------------
 
 st.markdown("""
