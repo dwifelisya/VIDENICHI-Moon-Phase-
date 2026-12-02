@@ -1,25 +1,19 @@
 from __future__ import annotations
 
-import math
-import re
-from datetime import date, datetime, timedelta
+import json
 from pathlib import Path
+from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
-import plotly.express as px
-import plotly.graph_objects as go
-import requests
 import streamlit as st
 import streamlit.components.v1 as components
 
-# ============================================================
-# VIDENICHI MOON PHASE — Observatory / Data Science Edition
-# Put app.py and dataset_moon_phase.xlsx in the same repository folder.
-# ============================================================
+# VIDENICHI — Lunar Data Research Platform
+# Keep app.py and dataset_moon_phase.xlsx in the same GitHub repository folder.
 
 st.set_page_config(
-    page_title="VIDENICHI — Lunar Observatory",
+    page_title="VIDENICHI — Lunar Data Research",
     page_icon="🌙",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -28,516 +22,655 @@ st.set_page_config(
 BASE_DIR = Path(__file__).parent
 DATA_FILE = BASE_DIR / "dataset_moon_phase.xlsx"
 
-# ---------- Visual system ----------
-st.markdown(
-    """
-    <style>
-    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap');
-    :root { --paper:#f1efe9; --ink:#201d27; --muted:#77717d; --line:#d9d4dc; --violet:#79658f; --night:#11101a; }
-    html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
-    .stApp { background:var(--paper); color:var(--ink); }
-    [data-testid="stHeader"] { background:transparent; }
-    [data-testid="stToolbar"], #MainMenu, footer { visibility:hidden; }
-    .block-container { max-width:1440px; padding-top:1.2rem; padding-bottom:4rem; }
-    h1,h2,h3 { font-family:'Playfair Display',serif !important; letter-spacing:-.035em; }
-    .eyebrow { font:11px 'DM Mono',monospace; letter-spacing:.16em; text-transform:uppercase; color:#857b8d; }
-    .hero { position:relative; overflow:hidden; border-radius:26px; background:radial-gradient(circle at 75% 48%,#57466e 0%,#252033 29%,#15131e 65%,#100f17 100%); color:#f7f4f1; padding:clamp(28px,5vw,72px); min-height:440px; }
-    .hero h1 { color:#fff; font-size:clamp(48px,7vw,92px); line-height:.98; max-width:720px; margin:18px 0; }
-    .hero p { color:#d2cbd9; max-width:520px; line-height:1.8; font-size:15px; }
-    .hero-meta { display:flex; gap:24px; flex-wrap:wrap; margin-top:36px; color:#c4bacd; font:11px 'DM Mono',monospace; letter-spacing:.08em; }
-    .section-kicker { font:11px 'DM Mono',monospace; color:#8a7a99; letter-spacing:.16em; text-transform:uppercase; margin-bottom:10px; }
-    .section-title { font:clamp(32px,4vw,54px) 'Playfair Display',serif; color:#25212b; line-height:1.05; margin:0 0 12px; }
-    .section-copy { color:#77717d; max-width:720px; line-height:1.8; }
-    .metric { background:#faf9f6; border:1px solid #ded9df; border-radius:18px; padding:20px 22px; min-height:120px; }
-    .metric-label { color:#817a86; font:10px 'DM Mono',monospace; letter-spacing:.13em; text-transform:uppercase; }
-    .metric-value { color:#25212b; font:32px 'Playfair Display',serif; margin-top:12px; }
-    .metric-note { color:#928b96; font-size:11px; margin-top:3px; }
-    .panel { background:#faf9f6; border:1px solid #ded9df; border-radius:20px; padding:22px; }
-    .dark-panel { background:#171520; color:#f7f4f1; border-radius:22px; padding:24px; }
-    .phase-chip { display:inline-block; border:1px solid #c9bfd1; color:#665477; padding:7px 12px; border-radius:100px; font:10px 'DM Mono',monospace; letter-spacing:.08em; }
-    div[data-testid="stTabs"] button { font-family:'DM Mono',monospace; font-size:11px; }
-    div[data-testid="stTabs"] button[aria-selected="true"] { color:#705b86; border-color:#705b86; }
-    div[data-testid="stButton"] button { border-radius:100px; border:1px solid #766487; background:#766487; color:white; padding:.55rem 1.1rem; }
-    div[data-testid="stButton"] button:hover { background:#5f4d70; border-color:#5f4d70; color:white; }
-    div[data-testid="stDownloadButton"] button { border-radius:100px; }
-    .small-note { color:#817a86; font-size:12px; line-height:1.7; }
-    .flow-step { background:#faf9f6; border:1px solid #ddd7e0; border-radius:14px; padding:14px 16px; text-align:center; }
-    .flow-step b { display:block; color:#2a2530; font:14px 'DM Sans',sans-serif; }
-    .flow-step span { color:#837b89; font-size:11px; }
-    .footer { border-top:1px solid #d9d4dc; margin-top:48px; padding-top:20px; color:#8a8390; font:10px 'DM Mono',monospace; letter-spacing:.08em; }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
-# ---------- Data utilities ----------
-def norm(s: object) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", str(s).strip().lower()).strip()
-
-def find_col(columns, keys):
-    for c in columns:
-        n = norm(c)
-        if any(k in n for k in keys):
-            return c
+# -------------------- DATA LOADING --------------------
+def find_column(columns, keywords):
+    for column in columns:
+        name = str(column).strip().lower().replace("_", " ").replace("-", " ")
+        if any(word in name for word in keywords):
+            return column
     return None
 
-def to_numeric(series):
+
+def numeric(series):
     return pd.to_numeric(
-        series.astype(str).str.replace("%", "", regex=False).str.replace(",", ".", regex=False),
+        series.astype(str)
+        .str.replace("%", "", regex=False)
+        .str.replace(",", ".", regex=False),
         errors="coerce",
     )
 
-def load_workbook(path: Path):
+
+@st.cache_data(show_spinner=False)
+def load_lunar_workbook(path_string: str, modified_time: float):
+    path = Path(path_string)
     if not path.exists():
-        return pd.DataFrame(), "File dataset_moon_phase.xlsx belum ditemukan."
+        return pd.DataFrame(), "File dataset_moon_phase.xlsx tidak ditemukan."
+
     try:
         sheets = pd.read_excel(path, sheet_name=None, engine="openpyxl")
     except Exception as exc:
-        return pd.DataFrame(), f"Gagal membaca Excel: {exc}"
+        return pd.DataFrame(), f"Excel gagal dibaca: {exc}"
 
-    pieces = []
+    # Read the actual source sheets and retain their separate variables.
+    frames = {}
     for sheet_name, frame in sheets.items():
         if frame is None or frame.empty:
             continue
-        date_col = find_col(frame.columns, ["tanggal", "date", "datetime", "time", "epoch"])
+        date_col = find_column(frame.columns, ["tanggal", "date", "datetime", "time"])
         if date_col is None:
             continue
-        phase_col = find_col(frame.columns, ["fase bulan", "moon phase", "phase", "fase"])
-        illum_col = find_col(frame.columns, ["iluminasi", "illumination", "illuminated", "illum", "fraction"])
-        dist_col = find_col(frame.columns, ["jarak bulan", "moon distance", "distance", "range"])
-        angle_col = find_col(frame.columns, ["phase angle", "sudut fase", "elongation"])
+
         temp = pd.DataFrame()
-        temp["date"] = pd.to_datetime(frame[date_col], errors="coerce", dayfirst=True).dt.normalize()
-        if phase_col is not None:
-            temp["phase"] = frame[phase_col].astype("string").str.strip()
-        if illum_col is not None:
-            temp["illumination"] = to_numeric(frame[illum_col])
-        if dist_col is not None:
-            temp["distance"] = to_numeric(frame[dist_col])
-        if angle_col is not None:
-            temp["phase_angle"] = to_numeric(frame[angle_col])
+        temp["date"] = pd.to_datetime(frame[date_col], errors="coerce").dt.normalize()
+
+        if sheet_name.strip().lower() == "data bulan":
+            for key, words in {
+                "moon_x": ["x km", "x"],
+                "moon_y": ["y km", "y"],
+                "moon_z": ["z km", "z"],
+                "moon_distance": ["jarak km", "jarak"],
+            }.items():
+                col = find_column(frame.columns, words)
+                if col is not None:
+                    temp[key] = numeric(frame[col])
+
+        elif sheet_name.strip().lower() == "data matahari":
+            for key, words in {
+                "sun_x": ["x km", "x"],
+                "sun_y": ["y km", "y"],
+                "sun_z": ["z km", "z"],
+                "sun_distance": ["jarak km", "jarak"],
+            }.items():
+                col = find_column(frame.columns, words)
+                if col is not None:
+                    temp[key] = numeric(frame[col])
+
+        elif sheet_name.strip().lower() == "data hasil pengolahan":
+            for key, words in {
+                "phase_angle": ["sudut fase bulan", "phase angle", "sudut fase"],
+                "illumination": ["iluminasi", "illumination"],
+                "phase": ["fase bulan", "moon phase"],
+                "moon_distance_processed": ["jarak bulan", "moon distance"],
+            }.items():
+                col = find_column(frame.columns, words)
+                if col is not None:
+                    if key == "phase":
+                        temp[key] = frame[col].astype("string").str.strip()
+                    else:
+                        temp[key] = numeric(frame[col])
+
         temp = temp.dropna(subset=["date"])
         if not temp.empty:
-            pieces.append(temp)
+            frames[sheet_name.strip().lower()] = temp
 
-    if not pieces:
-        return pd.DataFrame(), "Kolom tanggal tidak ditemukan pada sheet Excel."
+    if "data hasil pengolahan" not in frames:
+        return pd.DataFrame(), "Sheet 'Data Hasil Pengolahan' tidak ditemukan atau tidak memiliki kolom tanggal."
 
-    # Merge separate workbook sheets by date (Moon data, processed data, etc.)
-    data = pieces[0]
-    for part in pieces[1:]:
-        data = data.merge(part, on="date", how="outer", suffixes=("", "_extra"))
-        for col in ["phase", "illumination", "distance", "phase_angle"]:
-            extra = f"{col}_extra"
-            if extra in data.columns:
-                if col not in data.columns:
-                    data[col] = data[extra]
-                else:
-                    data[col] = data[col].combine_first(data[extra])
-                data.drop(columns=[extra], inplace=True)
+    data = frames["data hasil pengolahan"].copy()
+    for name in ["data bulan", "data matahari"]:
+        if name in frames:
+            data = data.merge(frames[name], on="date", how="left", suffixes=("", "_duplicate"))
+
+    if "moon_distance" not in data and "moon_distance_processed" in data:
+        data["moon_distance"] = data["moon_distance_processed"]
+    elif "moon_distance" in data and "moon_distance_processed" in data:
+        data["moon_distance"] = data["moon_distance"].combine_first(data["moon_distance_processed"])
+
+    data = data.drop(columns=["moon_distance_processed"], errors="ignore")
     data = data.sort_values("date").drop_duplicates("date").reset_index(drop=True)
 
     if "illumination" in data and data["illumination"].dropna().max() <= 1.01:
         data["illumination"] = data["illumination"] * 100
 
-    if "phase" not in data:
-        data["phase"] = pd.NA
-    if "illumination" not in data:
-        data["illumination"] = np.nan
-    if "distance" not in data:
-        data["distance"] = np.nan
+    for col in ["moon_x", "moon_y", "moon_z", "moon_distance",
+                "sun_x", "sun_y", "sun_z", "sun_distance",
+                "phase_angle", "illumination"]:
+        if col not in data:
+            data[col] = np.nan
 
+    data["illumination"] = data["illumination"].clip(0, 100)
     data["phase"] = data["phase"].astype("string").str.strip()
     data.loc[data["phase"].isin(["", "nan", "None", "<NA>"]), "phase"] = pd.NA
-    data["phase"] = data["phase"].fillna(
-        data["illumination"].apply(phase_from_illumination)
+    data["phase"] = data["phase"].fillna("Unknown")
+
+    status = (
+        f"{len(data):,} catatan · {data['date'].min():%d %b %Y} — "
+        f"{data['date'].max():%d %b %Y} · NASA JPL Horizons (sesuai dokumentasi workbook)"
     )
-    data["illumination"] = pd.to_numeric(data["illumination"], errors="coerce").clip(0, 100)
-    data["distance"] = pd.to_numeric(data["distance"], errors="coerce")
-    return data, f"Dataset terbaca: {len(data):,} tanggal dari {data['date'].min():%d %b %Y} sampai {data['date'].max():%d %b %Y}."
+    return data, status
 
-def phase_from_illumination(value):
-    if pd.isna(value):
-        return "Tidak diketahui"
-    # Illumination alone cannot distinguish waxing from waning; this is a descriptive fallback only.
-    v = float(value)
-    if v < 1.5: return "New Moon"
-    if v < 48: return "Crescent"
-    if v <= 52: return "Quarter"
-    if v < 98.5: return "Gibbous"
-    return "Full Moon"
 
-def phase_label(value):
-    s = norm(value)
-    if "new" in s or "bulan baru" in s: return "New Moon"
-    if "waxing crescent" in s or "sabit muda" in s: return "Waxing Crescent"
-    if "first quarter" in s or "perbani awal" in s: return "First Quarter"
-    if "waxing gibbous" in s or "cembung awal" in s: return "Waxing Gibbous"
-    if "full" in s or "purnama" in s: return "Full Moon"
-    if "waning gibbous" in s or "cembung akhir" in s: return "Waning Gibbous"
-    if "last quarter" in s or "third quarter" in s or "perbani akhir" in s: return "Last Quarter"
-    if "waning crescent" in s or "sabit tua" in s: return "Waning Crescent"
-    return str(value) if pd.notna(value) else "Tidak diketahui"
+modified = DATA_FILE.stat().st_mtime if DATA_FILE.exists() else 0
+df, data_status = load_lunar_workbook(str(DATA_FILE), modified)
 
-PHASES = ["New Moon", "Waxing Crescent", "First Quarter", "Waxing Gibbous",
-          "Full Moon", "Waning Gibbous", "Last Quarter", "Waning Crescent"]
+# Preserve the workbook's own Analisis and Sumber Data dan Metode sheets too.
+workbook_summary = []
+workbook_method = []
+if DATA_FILE.exists():
+    try:
+        summary_sheet = pd.read_excel(DATA_FILE, sheet_name="Analisis", engine="openpyxl")
+        workbook_summary = summary_sheet.dropna(how="all").fillna("").to_dict(orient="records")
+    except Exception:
+        workbook_summary = []
+    try:
+        method_sheet = pd.read_excel(DATA_FILE, sheet_name="Sumber Data dan Metode", engine="openpyxl")
+        workbook_method = method_sheet.dropna(how="all").fillna("").to_dict(orient="records")
+    except Exception:
+        workbook_method = []
 
-def add_features(frame):
-    d = frame.copy()
-    elapsed = (d["date"] - pd.Timestamp("2000-01-06 18:14")).dt.total_seconds() / 86400
-    cycle = (elapsed % 29.530588853) / 29.530588853
-    d["cycle_sin"] = np.sin(2 * np.pi * cycle)
-    d["cycle_cos"] = np.cos(2 * np.pi * cycle)
-    d["year_sin"] = np.sin(2 * np.pi * d["date"].dt.dayofyear / 365.2425)
-    d["year_cos"] = np.cos(2 * np.pi * d["date"].dt.dayofyear / 365.2425)
-    d["days_from_epoch"] = elapsed
-    d["month"] = d["date"].dt.month
-    return d
-
-# ---------- Load data ----------
-@st.cache_data(show_spinner=False)
-def cached_data(path_str, modified):
-    return load_workbook(Path(path_str))
-
-df, data_status = cached_data(str(DATA_FILE), DATA_FILE.stat().st_mtime if DATA_FILE.exists() else 0)
-if not df.empty:
-    df["phase_clean"] = df["phase"].apply(phase_label)
-
-# ---------- Header / navigation ----------
-st.markdown(
-    """
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 2px 22px;border-bottom:1px solid #d9d4dc;margin-bottom:24px">
-      <div style="font:12px 'DM Mono',monospace;letter-spacing:.16em;color:#40384b">VIDENICHI <span style="color:#9a8ba8">/ MOON PHASE</span></div>
-      <div style="font:10px 'DM Mono',monospace;letter-spacing:.12em;color:#827b88">LUNAR OBSERVATORY · 2026</div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-pages = [
-    "Observatory", "Lunar Tracker", "Moon Phases", "Lunar Prediction",
-    "Phase Classification", "Lunar Calendar", "Data Laboratory",
-    "Science & Method", "Our Team",
-]
-page = st.radio("Navigation", pages, horizontal=True, label_visibility="collapsed")
-
-# ---------- 3D Moon hero ----------
-def moon_scene(height=430):
-    html = """
-    <div id="moon-stage" style="height:430px;width:100%;border-radius:22px;overflow:hidden;background:radial-gradient(circle at 50% 48%,#29243b,#12111b 68%);position:relative">
-      <div style="position:absolute;z-index:2;left:22px;bottom:18px;color:#c9c0d1;font:10px monospace;letter-spacing:.14em">LUNAR BODY / LIVE ROTATION</div>
-      <div style="position:absolute;z-index:2;right:22px;top:18px;color:#a99bb7;font:10px monospace">3D OBSERVATORY</div>
-      <canvas id="moon-canvas" style="width:100%;height:100%;display:block"></canvas>
-    </div>
-    <script type="module">
-      import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-      const host=document.getElementById('moon-stage'), canvas=document.getElementById('moon-canvas');
-      const scene=new THREE.Scene();
-      const camera=new THREE.PerspectiveCamera(36,host.clientWidth/host.clientHeight,.1,100);
-      camera.position.set(0,0,5.4);
-      const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
-      renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-      renderer.setSize(host.clientWidth,host.clientHeight);
-      renderer.outputColorSpace=THREE.SRGBColorSpace;
-      const sphere=new THREE.Mesh(new THREE.SphereGeometry(1.35,96,96),new THREE.MeshStandardMaterial({color:0xb7b4b5,roughness:1}));
-      scene.add(sphere);
-      const loader=new THREE.TextureLoader();
-      loader.load('https://threejs.org/examples/textures/planets/moon_1024.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;sphere.material.map=t;sphere.material.needsUpdate=true;});
-      const key=new THREE.DirectionalLight(0xfff1dc,3.0);key.position.set(-3,1.5,4);scene.add(key);
-      const fill=new THREE.AmbientLight(0x77718c,.42);scene.add(fill);
-      const stars=new THREE.BufferGeometry(), pts=[];
-      for(let i=0;i<900;i++){const r=8+Math.random()*18,a=Math.random()*Math.PI*2,b=Math.acos(2*Math.random()-1);pts.push(r*Math.sin(b)*Math.cos(a),r*Math.sin(b)*Math.sin(a),r*Math.cos(b));}
-      stars.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
-      scene.add(new THREE.Points(stars,new THREE.PointsMaterial({color:0xe9e3f0,size:.025,transparent:true,opacity:.8})));
-      let down=false,last=0;
-      host.addEventListener('pointerdown',e=>{down=true;last=e.clientX;});
-      window.addEventListener('pointerup',()=>down=false);
-      host.addEventListener('pointermove',e=>{if(down){sphere.rotation.y+=(e.clientX-last)*.008;last=e.clientX;}});
-      function resize(){renderer.setSize(host.clientWidth,host.clientHeight);camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();}
-      new ResizeObserver(resize).observe(host);
-      function animate(){requestAnimationFrame(animate);if(!down)sphere.rotation.y+=.0018;renderer.render(scene,camera);}
-      animate();
-    </script>
-    """
-    components.html(html, height=height, scrolling=False)
-
-def section(kicker, title, copy=""):
-    st.markdown(f'<div class="section-kicker">{kicker}</div><div class="section-title">{title}</div><div class="section-copy">{copy}</div>', unsafe_allow_html=True)
-
-def metric(label, value, note=""):
-    st.markdown(f'<div class="metric"><div class="metric-label">{label}</div><div class="metric-value">{value}</div><div class="metric-note">{note}</div></div>', unsafe_allow_html=True)
-
-def plot_theme(fig, height=360):
-    fig.update_layout(
-        height=height, paper_bgcolor="#faf9f6", plot_bgcolor="#faf9f6",
-        font=dict(family="DM Sans", color="#514b58"),
-        margin=dict(l=18,r=18,t=35,b=18),
-        xaxis=dict(showgrid=False, zeroline=False),
-        yaxis=dict(gridcolor="#e7e2e8", zeroline=False),
-    )
-    return fig
-
-# ---------- ML model ----------
-@st.cache_resource(show_spinner=False)
-def train_models(frame_key, payload):
-    from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
-    from sklearn.metrics import accuracy_score, mean_absolute_error, mean_squared_error, confusion_matrix
-    from sklearn.model_selection import train_test_split
-
-    raw = pd.DataFrame(payload)
-    raw["date"] = pd.to_datetime(raw["date"])
-    raw = raw.dropna(subset=["date"])
-    feat = add_features(raw)
-    features = ["cycle_sin", "cycle_cos", "year_sin", "year_cos", "days_from_epoch", "month"]
-    outputs = {}
-
-    reg = feat.dropna(subset=["illumination"])
-    if len(reg) >= 30:
-        X, y = reg[features], reg["illumination"].astype(float)
-        cut = max(1, int(len(reg) * .8))
-        X_train, X_test, y_train, y_test = X.iloc[:cut], X.iloc[cut:], y.iloc[:cut], y.iloc[cut:]
-        model = RandomForestRegressor(n_estimators=220, min_samples_leaf=2, random_state=42)
-        model.fit(X_train, y_train)
-        pred = model.predict(X_test) if len(X_test) else np.array([])
-        outputs["regression"] = {
-            "model": model,
-            "mae": float(mean_absolute_error(y_test, pred)) if len(pred) else None,
-            "rmse": float(np.sqrt(mean_squared_error(y_test, pred))) if len(pred) else None,
-            "n": len(reg),
-        }
-
-    cls = feat.dropna(subset=["phase"])
-    cls["phase_target"] = cls["phase"].apply(phase_label)
-    cls = cls[cls["phase_target"].isin(PHASES)]
-    if len(cls) >= 40 and cls["phase_target"].nunique() >= 2:
-        X, y = cls[features], cls["phase_target"]
-        cut = max(1, int(len(cls) * .8))
-        X_train, X_test, y_train, y_test = X.iloc[:cut], X.iloc[cut:], y.iloc[:cut], y.iloc[cut:]
-        model = RandomForestClassifier(n_estimators=240, min_samples_leaf=2, class_weight="balanced", random_state=42)
-        model.fit(X_train, y_train)
-        pred = model.predict(X_test) if len(X_test) else np.array([])
-        outputs["classification"] = {
-            "model": model,
-            "accuracy": float(accuracy_score(y_test, pred)) if len(pred) else None,
-            "labels": list(model.classes_),
-            "confusion": confusion_matrix(y_test, pred, labels=list(model.classes_)).tolist() if len(pred) else [],
-            "n": len(cls),
-        }
-    return outputs
-
-def model_inputs(target_date):
-    row = pd.DataFrame({"date":[pd.Timestamp(target_date)]})
-    return add_features(row)[["cycle_sin","cycle_cos","year_sin","year_cos","days_from_epoch","month"]]
-
-def get_models():
-    if df.empty:
-        return {}
-    payload = df[["date","phase","illumination"]].copy()
-    payload["date"] = payload["date"].dt.strftime("%Y-%m-%d")
-    return train_models(str(len(payload)) + str(payload["date"].iloc[-1]), payload.to_dict("records"))
-
-# ---------- Pages ----------
-if page == "Observatory":
-    st.markdown(
-        """
-        <div class="hero">
-          <div class="eyebrow" style="color:#b7a8c5">A STUDY OF OUR CLOSEST CELESTIAL NEIGHBOUR</div>
-          <h1>The Moon,<br><i>in motion.</i></h1>
-          <p>Explore lunar phases, illumination, orbital patterns, and data-driven predictions through an interactive observatory.</p>
-          <div class="hero-meta"><span>01 — OBSERVE</span><span>02 — UNDERSTAND</span><span>03 — PREDICT</span></div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.write("")
-    c1,c2 = st.columns([1.05, .95], gap="large")
-    with c1:
-        moon_scene()
-    with c2:
-        section("CURRENT OBSERVATION", "A changing celestial rhythm", "The lunar cycle is a continuous relationship between sunlight, the Moon, and the observer on Earth.")
-        st.markdown('<span class="phase-chip">HISTORICAL DATA + MODEL-BASED ESTIMATES</span>', unsafe_allow_html=True)
-        st.write("")
-        if not df.empty:
-            latest = df.dropna(subset=["date"]).iloc[-1]
-            st.markdown(f"**Latest dataset record**  \n{latest['date']:%d %B %Y} · {latest['phase_clean']}")
-            st.write(f"Illumination: **{latest['illumination']:.2f}%**" if pd.notna(latest["illumination"]) else "Illumination: —")
-            st.write(f"Earth–Moon distance: **{latest['distance']:,.0f} km**" if pd.notna(latest["distance"]) else "Earth–Moon distance: —")
-        else:
-            st.warning(data_status)
-    st.write("")
-    section("THE ARCHIVE AT A GLANCE", "A record of lunar behaviour", "Summary statistics are calculated from the workbook available in this project.")
-    if not df.empty:
-        a,b,c,d = st.columns(4)
-        with a: metric("RECORDS", f"{len(df):,}", "daily observations")
-        with b: metric("MEAN ILLUMINATION", f"{df['illumination'].mean():.1f}%" if df["illumination"].notna().any() else "—", "available records")
-        with c: metric("MEAN DISTANCE", f"{df['distance'].mean():,.0f} km" if df["distance"].notna().any() else "—", "Earth to Moon")
-        with d: metric("DATE COVERAGE", f"{df['date'].min():%Y}–{df['date'].max():%Y}", "dataset period")
-    else:
-        st.info(data_status)
-
-elif page == "Lunar Tracker":
-    section("01 / OBSERVATION", "Lunar tracker", "Explore the most recent record available in the workbook, or request an observation from NASA JPL Horizons.")
-    today = date.today()
-    if st.button("Request current observation from NASA JPL Horizons"):
-        with st.spinner("Menghubungi NASA JPL Horizons..."):
-            try:
-                params = {
-                    "format":"json", "COMMAND":"'301'", "CENTER":"'500@399'",
-                    "EPHEM_TYPE":"'OBSERVER'", "START_TIME":f"'{today.isoformat()}'",
-                    "STOP_TIME":f"'{(today + timedelta(days=1)).isoformat()}'",
-                    "STEP_SIZE":"'1 d'", "QUANTITIES":"'10,23,24,29'",
-                }
-                response = requests.get("https://ssd.jpl.nasa.gov/api/horizons.api", params=params, timeout=25)
-                response.raise_for_status()
-                payload = response.json()
-                result = payload.get("result","")
-                match = re.search(r"\$\$SOE(.*?)\$\$EOE", result, re.S)
-                if match:
-                    st.success("Respons observasi JPL diterima. Detail mentah tersedia di bawah.")
-                    st.code(match.group(1).strip())
-                    st.caption("Kolom hasil bergantung pada format ephemeris yang dikembalikan JPL. Periksa header tabel pada respons mentah sebelum menggunakannya sebagai angka final.")
-                else:
-                    st.warning("JPL merespons, tetapi baris data tidak ditemukan. Respons:")
-                    st.code(result[:5000])
-            except Exception as exc:
-                st.error(f"Observasi JPL belum berhasil diambil: {exc}")
-    st.caption("Permintaan ini mengambil keluaran ephemeris observer dari JPL Horizons. Jika API tidak dapat diakses dari server Streamlit, gunakan arsip dataset.")
-    if not df.empty:
-        chart = df.dropna(subset=["illumination"])
-        if not chart.empty:
-            fig = px.line(chart, x="date", y="illumination", title="Illumination across the archive")
-            fig.update_traces(line_color="#806b98", line_width=2)
-            fig.update_yaxes(title="Illumination (%)", range=[0,100])
-            st.plotly_chart(plot_theme(fig), use_container_width=True)
-        st.dataframe(df.tail(20).sort_values("date", ascending=False), use_container_width=True, hide_index=True)
-    else:
-        st.warning(data_status)
-
-elif page == "Moon Phases":
-    section("02 / LUNAR CYCLE", "Eight faces of the Moon", "The visible illuminated portion changes as the Moon travels around Earth. Select a phase to explore its place in the cycle.")
-    phase_descriptions = {
-        "New Moon":"The illuminated side faces away from Earth. The Moon is difficult to see in the night sky.",
-        "Waxing Crescent":"A thin crescent becomes visible after the New Moon.",
-        "First Quarter":"About half of the visible lunar disk is illuminated; the Moon is waxing.",
-        "Waxing Gibbous":"More than half of the visible disk is illuminated, growing toward Full Moon.",
-        "Full Moon":"The Earth-facing side of the Moon appears almost fully illuminated.",
-        "Waning Gibbous":"The illuminated portion begins to decrease after Full Moon.",
-        "Last Quarter":"About half of the visible disk is illuminated as the Moon wanes.",
-        "Waning Crescent":"A thin crescent remains before the next New Moon.",
+# -------------------- MACHINE LEARNING --------------------
+def canonical_phase(value):
+    s = str(value).strip().lower()
+    mapping = {
+        "new moon": "New Moon",
+        "waxing crescent": "Waxing Crescent",
+        "first quarter": "First Quarter",
+        "waxing gibbous": "Waxing Gibbous",
+        "full moon": "Full Moon",
+        "waning gibbous": "Waning Gibbous",
+        "last quarter": "Last Quarter",
+        "third quarter": "Last Quarter",
+        "waning crescent": "Waning Crescent",
     }
-    selected = st.selectbox("Choose a lunar phase", PHASES)
-    left,right = st.columns([.8,1.2], gap="large")
-    with left:
-        st.markdown(f'<div class="dark-panel"><div class="eyebrow">PHASE STUDY</div><div style="font:36px Playfair Display;margin:18px 0">{selected}</div><div style="color:#c8bfce;line-height:1.8">{phase_descriptions[selected]}</div></div>', unsafe_allow_html=True)
-    with right:
-        st.image("https://science.nasa.gov/wp-content/uploads/2023/07/moon-phases-illustration.jpg", caption="Illustration of the lunar phase cycle (NASA)", use_container_width=True)
+    return mapping.get(s, str(value).strip())
 
-elif page == "Lunar Prediction":
-    section("03 / PREDICTIVE MODELLING", "Lunar prediction", "Choose a date to estimate lunar illumination and phase using a model trained on the historical dataset.")
-    models = get_models()
-    target = st.date_input("Prediction date", value=date.today() + timedelta(days=1), min_value=date(2000,1,1), max_value=date(2100,12,31))
-    if "regression" in models:
-        reg = models["regression"]
-        pred_illum = float(np.clip(reg["model"].predict(model_inputs(target))[0],0,100))
-        st.markdown('<div class="panel">', unsafe_allow_html=True)
-        x,y,z = st.columns(3)
-        with x: metric("PREDICTED ILLUMINATION", f"{pred_illum:.2f}%", "model estimate")
-        with y: metric("MODEL MAE", f"{reg['mae']:.2f}%" if reg["mae"] is not None else "—", "chronological test split")
-        with z: metric("MODEL RMSE", f"{reg['rmse']:.2f}%" if reg["rmse"] is not None else "—", "chronological test split")
-        st.markdown('</div>', unsafe_allow_html=True)
-        st.progress(pred_illum/100)
-        st.caption("Angka ini adalah estimasi model statistik, bukan hasil pengamatan langsung. Akurasi dipengaruhi cakupan dan kualitas dataset.")
-    else:
-        st.warning("Model regresi belum dapat dilatih. Pastikan dataset memiliki minimal 30 baris dengan nilai iluminasi.")
-    if "classification" in models:
-        predicted_phase = models["classification"]["model"].predict(model_inputs(target))[0]
-        st.markdown(f'<div class="dark-panel"><div class="eyebrow">ESTIMATED LUNAR PHASE</div><div style="font:36px Playfair Display;margin:12px 0">{predicted_phase}</div><div style="color:#c9c0d1">Hasil klasifikasi otomatis untuk {target:%d %B %Y}</div></div>', unsafe_allow_html=True)
-    else:
-        st.warning("Model klasifikasi belum dapat dilatih. Dataset memerlukan label fase yang cukup dan bervariasi.")
-    st.info("Model menggunakan fitur siklus sinodis dan kalender. Untuk penelitian, bandingkan hasil prediksi dengan data ephemeris independen dan laporkan keterbatasannya.")
 
-elif page == "Phase Classification":
-    section("04 / AUTOMATIC CLASSIFICATION", "Phase classification", "The classification model learns phase labels from the historical observations and assigns a phase category to a selected date.")
-    models = get_models()
-    if "classification" in models:
-        cl = models["classification"]
-        target = st.date_input("Date to classify", value=date.today(), key="class_date")
-        prediction = cl["model"].predict(model_inputs(target))[0]
-        probs = cl["model"].predict_proba(model_inputs(target))[0]
-        a,b = st.columns([1,1], gap="large")
-        with a:
-            st.markdown(f'<div class="dark-panel"><div class="eyebrow">CLASSIFICATION RESULT</div><div style="font:36px Playfair Display;margin:15px 0">{prediction}</div><div style="color:#c9c0d1">{target:%d %B %Y}</div></div>', unsafe_allow_html=True)
-            metric("TEST ACCURACY", f"{cl['accuracy']*100:.1f}%" if cl["accuracy"] is not None else "—", "chronological holdout")
-        with b:
-            prob_df = pd.DataFrame({"Phase":cl["labels"],"Probability":probs}).sort_values("Probability")
-            fig = px.bar(prob_df, x="Probability", y="Phase", orientation="h", title="Model class probabilities")
-            fig.update_traces(marker_color="#806b98")
-            st.plotly_chart(plot_theme(fig, 340), use_container_width=True)
-    else:
-        st.warning("Model klasifikasi belum tersedia. Pastikan kolom fase berisi label yang konsisten dan memiliki setidaknya dua kategori fase.")
-    st.caption("Klasifikasi ini adalah keluaran model yang dilatih dari label dataset. Kategori yang tidak muncul atau terlalu sedikit pada data pelatihan mungkin tidak dapat dikenali dengan baik.")
+def make_features(dates):
+    d = pd.to_datetime(pd.Series(dates)).dt.normalize()
+    # Approximate synodic phase feature, anchored to a known New Moon epoch.
+    epoch = pd.Timestamp("2000-01-06 18:14")
+    days = (d - epoch).dt.total_seconds() / 86400
+    cycle = (days / 29.530588853) % 1
+    doy = d.dt.dayofyear
+    return pd.DataFrame({
+        "cycle_sin": np.sin(2 * np.pi * cycle),
+        "cycle_cos": np.cos(2 * np.pi * cycle),
+        "year_sin": np.sin(2 * np.pi * doy / 365.2425),
+        "year_cos": np.cos(2 * np.pi * doy / 365.2425),
+        "days_from_epoch": days,
+    })
 
-elif page == "Lunar Calendar":
-    section("05 / CALENDAR", "The lunar calendar", "Select a date to inspect the closest record stored in the project archive. Dates outside the archive are not silently presented as observations.")
-    if not df.empty:
-        chosen = st.date_input("Choose a date", value=df["date"].max().date(), min_value=df["date"].min().date(), max_value=df["date"].max().date())
-        row = df.iloc[(df["date"] - pd.Timestamp(chosen)).abs().argsort()[:1]].iloc[0]
-        a,b,c = st.columns(3)
-        with a: metric("PHASE", row["phase_clean"], f"{row['date']:%d %B %Y}")
-        with b: metric("ILLUMINATION", f"{row['illumination']:.2f}%" if pd.notna(row["illumination"]) else "—", "archive observation")
-        with c: metric("DISTANCE", f"{row['distance']:,.0f} km" if pd.notna(row["distance"]) else "—", "Earth–Moon")
-        st.caption("Jika tanggal yang dipilih tidak tersedia persis, nilai yang ditampilkan berasal dari tanggal arsip terdekat.")
-    else:
-        st.warning(data_status)
 
-elif page == "Data Laboratory":
-    section("06 / DATA LABORATORY", "Read the lunar archive", "Explore the observations, compare variables, and download the processed table used by this website.")
-    if not df.empty:
-        c1,c2 = st.columns(2)
-        with c1:
-            variable = st.selectbox("Variable", ["illumination","distance"])
-        with c2:
-            st.write("")
-            st.write("")
-            st.caption("Data bersumber dari workbook proyek.")
-        available = df.dropna(subset=[variable])
-        if not available.empty:
-            fig = px.scatter(available, x="date", y=variable, color="phase_clean", title=f"{variable.title()} over time", opacity=.75)
-            st.plotly_chart(plot_theme(fig, 420), use_container_width=True)
-        st.dataframe(df, use_container_width=True, hide_index=True)
-        csv = df.to_csv(index=False).encode("utf-8")
-        st.download_button("Download processed dataset (CSV)", csv, "videnichi_lunar_archive.csv", "text/csv")
-    else:
-        st.warning(data_status)
+@st.cache_resource(show_spinner=False)
+def fit_research_models(date_values, illumination_values, phase_values):
+    from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+    from sklearn.metrics import (
+        accuracy_score, precision_recall_fscore_support,
+        mean_absolute_error, mean_squared_error, confusion_matrix,
+    )
 
-elif page == "Science & Method":
-    section("07 / PROJECT METHOD", "From observation to insight", "The workflow below describes how the project prepares astronomical data, trains predictive models, and evaluates the results.")
-    steps = [
-        ("01","DATA COLLECTION","NASA JPL Horizons and historical workbook"),
-        ("02","DATA PREPROCESSING","Cleaning, date alignment, missing-value checks"),
-        ("03","FEATURE ENGINEERING","Sinodic-cycle and calendar features"),
-        ("04","DATASET SPLITTING","Chronological training and testing sets"),
-        ("05","MODEL DEVELOPMENT","Regression and phase classification"),
-        ("06","MODEL EVALUATION","MAE, RMSE, accuracy and error analysis"),
-        ("07","VISUALIZATION","Charts, prediction results and archive"),
-    ]
-    for i,(num,title,desc) in enumerate(steps):
-        st.markdown(f'<div class="flow-step"><span>{num} / WORKFLOW</span><b>{title}</b><span>{desc}</span></div>', unsafe_allow_html=True)
-        if i < len(steps)-1:
-            st.markdown('<div style="text-align:center;color:#998da5;padding:4px">↓</div>', unsafe_allow_html=True)
-    st.write("")
-    st.markdown("**Methods and limitations**")
-    st.markdown("""
-    - Historical records are read from `dataset_moon_phase.xlsx`.
-    - The prediction model uses a chronological 80:20 split to reduce temporal leakage.
-    - Regression estimates illumination; classification predicts one of the phase labels available in the training data.
-    - Model performance must be reported from the test set. A high score on one dataset does not guarantee generalization to all dates.
-    - NASA JPL Horizons is used as an external ephemeris source. API output should be validated before being treated as a measured observation.
-    """)
-    st.markdown("**Data source:** NASA/JPL Solar System Dynamics — Horizons system.")
+    dates = pd.to_datetime(pd.Series(date_values))
+    X_all = make_features(dates)
+    result = {}
 
-elif page == "Our Team":
-    section("08 / THE PEOPLE", "A study made together", "VIDENICHI MOON PHASE is a collaborative project about observing and understanding the lunar cycle.")
-    st.markdown('<div class="dark-panel"><div class="eyebrow">OUR TEAM</div><div style="font:32px Playfair Display;margin:14px 0">The minds behind the archive.</div><div style="color:#c9c0d1;line-height:1.8">Tambahkan nama anggota kelompok, pembagian tugas, dan identitas kelas pada bagian ini.</div></div>', unsafe_allow_html=True)
-    st.caption("Edit bagian Our Team di app.py untuk memasukkan nama dan peran anggota kelompok.")
+    reg_y = pd.to_numeric(pd.Series(illumination_values), errors="coerce")
+    reg_mask = reg_y.notna()
+    Xr = X_all.loc[reg_mask].reset_index(drop=True)
+    yr = reg_y.loc[reg_mask].reset_index(drop=True)
 
-st.markdown('<div class="footer">VIDENICHI MOON PHASE · LUNAR OBSERVATORY · BUILT FOR EXPLORATION</div>', unsafe_allow_html=True)
+    if len(yr) >= 40:
+        split = max(1, int(len(yr) * 0.8))
+        reg = RandomForestRegressor(
+            n_estimators=250, min_samples_leaf=2, random_state=42, n_jobs=-1
+        )
+        reg.fit(Xr.iloc[:split], yr.iloc[:split])
+        test_pred = reg.predict(Xr.iloc[split:]) if split < len(yr) else np.array([])
+        result["regression"] = {
+            "model": reg,
+            "mae": float(mean_absolute_error(yr.iloc[split:], test_pred)) if len(test_pred) else None,
+            "rmse": float(np.sqrt(mean_squared_error(yr.iloc[split:], test_pred))) if len(test_pred) else None,
+            "n": int(len(yr)),
+            "test_n": int(len(test_pred)),
+        }
+
+    labels = pd.Series(phase_values).map(canonical_phase)
+    cls_mask = labels.isin([
+        "New Moon", "Waxing Crescent", "First Quarter", "Waxing Gibbous",
+        "Full Moon", "Waning Gibbous", "Last Quarter", "Waning Crescent",
+    ])
+    Xc = X_all.loc[cls_mask].reset_index(drop=True)
+    yc = labels.loc[cls_mask].reset_index(drop=True)
+
+    if len(yc) >= 60 and yc.nunique() >= 2:
+        split = max(1, int(len(yc) * 0.8))
+        clf = RandomForestClassifier(
+            n_estimators=250, min_samples_leaf=2, class_weight="balanced",
+            random_state=42, n_jobs=-1
+        )
+        clf.fit(Xc.iloc[:split], yc.iloc[:split])
+        test_pred = clf.predict(Xc.iloc[split:]) if split < len(yc) else np.array([])
+        if len(test_pred):
+            precision, recall, f1, _ = precision_recall_fscore_support(
+                yc.iloc[split:], test_pred, average="weighted", zero_division=0
+            )
+            accuracy = accuracy_score(yc.iloc[split:], test_pred)
+            cm = confusion_matrix(yc.iloc[split:], test_pred, labels=list(clf.classes_))
+        else:
+            precision = recall = f1 = accuracy = None
+            cm = np.zeros((len(clf.classes_), len(clf.classes_)), dtype=int)
+        result["classification"] = {
+            "model": clf,
+            "accuracy": float(accuracy) if accuracy is not None else None,
+            "precision": float(precision) if precision is not None else None,
+            "recall": float(recall) if recall is not None else None,
+            "f1": float(f1) if f1 is not None else None,
+            "classes": list(clf.classes_),
+            "confusion": cm.tolist(),
+            "n": int(len(yc)),
+            "test_n": int(len(test_pred)),
+        }
+    return result
+
+
+models = {}
+if not df.empty:
+    models = fit_research_models(
+        tuple(df["date"].dt.strftime("%Y-%m-%d")),
+        tuple(df["illumination"].where(df["illumination"].notna(), None)),
+        tuple(df["phase"].fillna("Unknown")),
+    )
+
+# Precompute future estimates so the interactive research lab can run in the embedded page.
+prediction_payload = []
+if models and ("regression" in models or "classification" in models):
+    start = (df["date"].max() + pd.Timedelta(days=1)) if not df.empty else pd.Timestamp.today().normalize()
+    future_dates = pd.date_range(start, start + pd.Timedelta(days=365), freq="D")
+    future_X = make_features(future_dates)
+    for i, dt in enumerate(future_dates):
+        item = {"date": dt.strftime("%Y-%m-%d")}
+        if "regression" in models:
+            item["illumination"] = float(np.clip(
+                models["regression"]["model"].predict(future_X.iloc[[i]])[0], 0, 100
+            ))
+        if "classification" in models:
+            item["phase"] = str(models["classification"]["model"].predict(future_X.iloc[[i]])[0])
+        prediction_payload.append(item)
+
+# Prepare complete source records for browser-side exploration.
+records = []
+if not df.empty:
+    safe = df.copy()
+    safe["date"] = safe["date"].dt.strftime("%Y-%m-%d")
+    safe = safe.replace({np.nan: None, pd.NA: None})
+    records = safe.to_dict(orient="records")
+
+research_metrics = {
+    "regression": {
+        k: v for k, v in models.get("regression", {}).items() if k != "model"
+    },
+    "classification": {
+        k: v for k, v in models.get("classification", {}).items()
+        if k not in ("model", "confusion")
+    } | ({"confusion": models["classification"]["confusion"],
+          "classes": models["classification"]["classes"]}
+         if "classification" in models else {}),
+}
+data_json = json.dumps(records, ensure_ascii=False, default=str)
+pred_json = json.dumps(prediction_payload, ensure_ascii=False)
+metrics_json = json.dumps(research_metrics, ensure_ascii=False, default=str)
+status_json = json.dumps(data_status, ensure_ascii=False)
+summary_json = json.dumps(workbook_summary, ensure_ascii=False, default=str)
+method_json = json.dumps(workbook_method, ensure_ascii=False, default=str)
+
+# -------------------- EMBEDDED WEBSITE --------------------
+st.markdown("""
+<style>
+[data-testid="stHeader"],[data-testid="stToolbar"],#MainMenu,footer{visibility:hidden;height:0}
+.stApp{background:#111018}
+.block-container{padding:0!important;max-width:100%!important}
+iframe{border:0}
+</style>
+""", unsafe_allow_html=True)
+
+html = r"""
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VIDENICHI — Lunar Data Research</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--paper:#efede8;--ink:#211e28;--muted:#817b89;--line:#d9d4dc;--violet:#8d78a8;--night:#111018;--serif:'Playfair Display',serif;--sans:'DM Sans',sans-serif;--mono:'DM Mono',monospace}
+*{box-sizing:border-box}html{scroll-behavior:auto}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);overflow-x:hidden}a{color:inherit;text-decoration:none}button,input,select{font:inherit}
+#progress{position:fixed;z-index:999;top:0;left:0;height:3px;width:0;background:#a48dbd}
+.nav{position:fixed;z-index:100;top:0;left:0;width:100%;padding:17px 5%;display:flex;justify-content:space-between;align-items:center;gap:20px;color:#f4f0f5;background:#111018aa;backdrop-filter:blur(14px);border-bottom:1px solid #ffffff18}
+.brand{font:11px var(--mono);letter-spacing:2px;white-space:nowrap}.navlinks{display:flex;gap:19px;font:9px var(--mono);letter-spacing:1px}.navlinks a{opacity:.72;white-space:nowrap}.navlinks a:hover{opacity:1;color:#d2bce8}
+.lang{border:1px solid #ffffff66;color:#fff;background:transparent;padding:8px 12px;font:9px var(--mono);cursor:pointer}
+.wrap{width:min(1180px,90%);margin:auto}.kicker{font:10px var(--mono);letter-spacing:2px;color:#a08dae;text-transform:uppercase}
+.hero{min-height:100svh;background:radial-gradient(ellipse at 75% 50%,#352b45,#17141f 45%,#111018 78%);color:#f7f3f8;display:flex;align-items:center;position:relative;overflow:hidden;padding:125px 0 65px}
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:4vw;align-items:center;position:relative;z-index:2}
+.hero h1{font:500 clamp(60px,9.5vw,132px)/.87 var(--serif);letter-spacing:-.06em;margin:25px 0}.hero h1 em{font-weight:400;color:#b9a1d0}
+.copy{max-width:480px;color:#c6bdce;font-size:14px;line-height:1.95}
+.hero-art{height:min(65vw,610px);min-height:350px;position:relative;display:grid;place-items:center;transform-style:preserve-3d}
+.stars{position:absolute;inset:-20%;background-image:radial-gradient(#fff 1px,transparent 1.5px),radial-gradient(#d7c8e8 1px,transparent 1.5px);background-size:73px 73px,113px 113px;background-position:0 0,40px 25px;opacity:.35}
+.orbit{position:absolute;width:88%;aspect-ratio:1;border:1px solid #d6c9e044;border-radius:50%;transform:rotate(-25deg)}
+.orbit:after{content:'';position:absolute;top:11%;left:16%;width:9px;height:9px;background:#e9d9f5;border-radius:50%;box-shadow:0 0 25px #fff}
+.moon{width:min(67%,390px);aspect-ratio:1;border-radius:50%;position:relative;background:radial-gradient(circle at 31% 25%,#f1eee9,#c7c1c7 34%,#827b89 70%,#403b48);box-shadow:inset -42px -20px 75px #08070d,0 0 100px #d9cde433}
+.moon:before{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 65% 32%,#77717c 0 5%,transparent 5.7%),radial-gradient(circle at 38% 68%,#817b84 0 8%,transparent 8.7%),radial-gradient(circle at 73% 69%,#716b78 0 4%,transparent 4.8%);opacity:.6}
+.hero-bottom{position:absolute;bottom:30px;left:5%;right:5%;display:flex;justify-content:space-between;border-top:1px solid #ffffff30;padding-top:15px;color:#c2b7cc;font:9px var(--mono);letter-spacing:1.5px}
+.scrollcue{animation:bob 1.8s ease-in-out infinite}@keyframes bob{50%{transform:translateY(5px)}}
+section{padding:120px 0}.head{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:50px}
+.title{font:500 clamp(42px,6.3vw,80px)/.97 var(--serif);letter-spacing:-.045em;margin:15px 0;color:var(--ink)}
+.intro{max-width:390px;font-size:13px;line-height:1.9;color:var(--muted)}
+.research-intro{display:grid;grid-template-columns:1fr 1fr;gap:6vw;align-items:center}
+.quote{font:italic clamp(28px,4vw,50px)/1.2 var(--serif);margin:0 0 22px}
+.dark-stage{min-height:430px;background:radial-gradient(ellipse,#40344f,#15121d 70%);display:grid;place-items:center;position:relative;overflow:hidden;border-radius:2px}
+.dark-stage .moon{width:min(60%,300px)}
+.phase-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+.phase{background:var(--paper);padding:24px;min-height:205px;transition:background .3s,transform .3s}.phase:hover{background:#e7e1ec;transform:translateY(-4px)}
+.phase small{font:10px var(--mono);color:var(--violet)}.phase h3{font:22px var(--serif);margin:18px 0 8px}.phase p{font-size:12px;line-height:1.7;color:var(--muted)}
+.panel{background:var(--night);color:#f8f5fa;padding:36px;border-radius:3px}.panel .kicker{color:#b9a6ca}
+.panel input,.panel select{background:#201c2b;color:white;border:1px solid #ffffff50;padding:11px;border-radius:0}
+.action{background:#927aa9;color:white;border:0;padding:12px 17px;cursor:pointer;font:10px var(--mono);letter-spacing:1px}.action:hover{background:#705d85}
+.result-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;border-top:1px solid #ffffff40;padding-top:24px;margin-top:24px}
+.result span{font:9px var(--mono);letter-spacing:1.3px;color:#bcb2c8}.result strong{display:block;font:clamp(20px,2.4vw,31px) var(--serif);margin-top:8px;overflow-wrap:anywhere}
+.data-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin:36px 0}
+.stat{border-top:1px solid var(--line);padding-top:15px}.stat small{font:9px var(--mono);letter-spacing:1px;color:var(--muted)}.stat strong{display:block;font:clamp(23px,3vw,39px) var(--serif);margin-top:10px;overflow-wrap:anywhere}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.chart-card{background:#e5e1dc;padding:22px;min-height:340px}.chart-card canvas{width:100%;max-height:275px}
+.table-wrap{overflow:auto;max-height:440px;background:#e5e1dc}.table-wrap table{width:100%;border-collapse:collapse;font:11px var(--mono)}.table-wrap th,.table-wrap td{text-align:left;padding:12px;border-bottom:1px solid #d3cdd4;white-space:nowrap}.table-wrap th{position:sticky;top:0;background:#dcd6df}
+.lab-controls{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}.lab-controls input,.lab-controls select{background:#201c2b;color:#fff;border:1px solid #ffffff55;padding:10px}
+.metric-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:25px 0}.metric-box{border:1px solid #ffffff28;padding:17px}.metric-box small{font:9px var(--mono);color:#bcb2c8}.metric-box b{display:block;font:26px var(--serif);margin-top:8px}
+.workflow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.step{border:1px solid var(--line);padding:18px;min-height:120px;background:#f7f5f1}.step small{font:10px var(--mono);color:var(--violet)}.step b{display:block;font:17px var(--serif);margin:10px 0 6px}.step span{font-size:11px;color:var(--muted);line-height:1.6}
+.team{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}.member{border-top:1px solid var(--ink);padding:18px 0}.member small{font:10px var(--mono);color:var(--violet)}.member h3{font:21px var(--serif);margin:18px 0 5px}.member p{font-size:11px;color:var(--muted)}
+.reveal{opacity:0;transform:translateY(34px)}.pin-caption{color:#c9bed4;font:10px var(--mono);letter-spacing:1.4px}
+footer{background:var(--night);color:white;padding:65px 5%}.foot{width:min(1180px,100%);margin:auto;display:flex;justify-content:space-between;align-items:end;gap:25px}.foot-title{font:clamp(38px,6vw,76px)/.94 var(--serif)}.foot small{font:9px var(--mono);line-height:2;color:#bcb3c7}
+.note{font-size:11px;line-height:1.7;color:#a99fb2}.empty{font-size:13px;line-height:1.8;color:#d8cfdf}
+@media(max-width:800px){.nav{flex-wrap:wrap}.navlinks{order:3;width:100%;overflow-x:auto;padding:8px 0 2px}.hero-grid,.research-intro{grid-template-columns:1fr}.hero{padding:145px 0 100px}.hero-art{min-height:320px}.head{display:block}.intro{margin-top:14px}.phase-grid{grid-template-columns:repeat(2,1fr)}.data-stats,.metric-row{grid-template-columns:repeat(2,1fr)}.chart-grid{grid-template-columns:1fr}.workflow{grid-template-columns:repeat(2,1fr)}.team{grid-template-columns:repeat(2,1fr)}section{padding:82px 0}.foot{display:block}.foot small{display:block;margin-top:25px}}
+@media(max-width:440px){.hero h1{font-size:58px}.phase{padding:15px}.phase h3{font-size:18px}.result-grid{grid-template-columns:1fr 1fr}.data-stats{grid-template-columns:1fr 1fr}.workflow{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<nav class="nav">
+ <a class="brand" href="#home">VIDENICHI / LUNAR RESEARCH</a>
+ <div class="navlinks">
+  <a href="#research">RESEARCH</a><a href="#dataset">DATASET</a><a href="#analysis">ANALYSIS</a>
+  <a href="#prediction">PREDICTION</a><a href="#classification">CLASSIFICATION</a><a href="#method">METHOD</a>
+ </div>
+ <button class="lang" id="langBtn">ID / EN</button>
+</nav>
+
+<header class="hero" id="home">
+ <div class="wrap hero-grid">
+  <div class="reveal">
+   <div class="kicker">LUNAR DATA RESEARCH PLATFORM · 2026</div>
+   <h1>READ THE<br><em>MOON</em><br>THROUGH DATA.</h1>
+   <p class="copy">A research environment for exploring lunar measurements, identifying patterns, and evaluating predictive models built from astronomical observations.</p>
+   <div style="margin-top:28px"><a class="action" href="#research">ENTER THE RESEARCH ARCHIVE ↓</a></div>
+  </div>
+  <div class="hero-art" id="heroArt"><div class="stars"></div><div class="orbit"></div><div class="moon" id="heroMoon"></div></div>
+ </div>
+ <div class="hero-bottom"><span>OBSERVE · ANALYZE · MODEL · EVALUATE</span><span class="scrollcue">SCROLL TO EXPLORE ↓</span></div>
+</header>
+
+<section id="research"><div class="wrap">
+ <div class="head reveal"><div><div class="kicker">01 / RESEARCH CONTEXT</div><h2 class="title">From lunar<br>motion to data.</h2></div>
+ <p class="intro">VIDENICHI is a research-oriented platform for exploring the relationship between lunar position, phase angle, illumination, and Earth–Moon distance through a structured astronomical dataset.</p></div>
+ <div class="research-intro">
+  <div class="dark-stage reveal"><div class="stars"></div><div class="orbit"></div><div class="moon"></div></div>
+  <div class="reveal"><p class="quote">“A dataset is not only a collection of numbers. It is a record of a physical system.”</p>
+   <p class="intro">The project brings together historical ephemeris records, exploratory analysis, regression, and phase classification. It is intended for students, early-stage researchers, and astronomy data enthusiasts.</p>
+   <div class="note" id="datasetStatus">Loading source workbook…</div>
+  </div>
+ </div>
+</div></section>
+
+<section id="dataset"><div class="wrap">
+ <div class="head reveal"><div><div class="kicker">02 / DATASET EXPLORER</div><h2 class="title">Inspect the<br>measurements.</h2></div>
+ <p class="intro">Browse the actual records imported from the project's Excel workbook. Filter by date or phase, inspect variables, and export the selected records.</p></div>
+ <div class="data-stats">
+  <div class="stat reveal"><small>OBSERVATIONS</small><strong id="count">—</strong></div>
+  <div class="stat reveal"><small>MEAN ILLUMINATION</small><strong id="avgIllum">—</strong></div>
+  <div class="stat reveal"><small>MEAN MOON DISTANCE</small><strong id="avgDistance">—</strong></div>
+  <div class="stat reveal"><small>DATE COVERAGE</small><strong id="coverage">—</strong></div>
+ </div>
+ <div class="panel reveal">
+  <div class="kicker">FILTER THE ORIGINAL DATA</div>
+  <div class="lab-controls">
+   <input type="date" id="fromDate"><input type="date" id="toDate">
+   <select id="phaseFilter"><option value="">All phase labels</option></select>
+   <button class="action" id="applyFilter">APPLY FILTER</button>
+   <button class="action" id="downloadCsv">DOWNLOAD CSV</button>
+  </div>
+  <div class="note" id="filterStatus">All available observations.</div>
+  <div class="table-wrap"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div>
+ </div>
+</div></section>
+
+<section id="analysis"><div class="wrap">
+ <div class="head reveal"><div><div class="kicker">03 / EXPLORATORY DATA ANALYSIS</div><h2 class="title">Find the<br>relationships.</h2></div>
+ <p class="intro">Explore temporal patterns and relationships between the measured astronomical variables. Charts below are generated from the imported workbook, not illustrative sample data.</p></div>
+ <div class="chart-grid">
+  <div class="chart-card reveal"><div class="kicker">LUNAR ILLUMINATION OVER TIME</div><canvas id="illumChart"></canvas></div>
+  <div class="chart-card reveal"><div class="kicker">EARTH–MOON DISTANCE OVER TIME</div><canvas id="distanceChart"></canvas></div>
+  <div class="chart-card reveal"><div class="kicker">PHASE ANGLE VS ILLUMINATION</div><canvas id="phaseScatter"></canvas></div>
+  <div class="chart-card reveal"><div class="kicker">MOON DISTANCE VS ILLUMINATION</div><canvas id="distanceScatter"></canvas></div>
+ </div>
+ <div class="panel reveal" style="margin-top:22px">
+  <div class="kicker">ORIGINAL WORKBOOK ANALYSIS</div>
+  <div id="workbookSummary" class="metric-row"></div>
+  <div class="note">Summary values above are read from the original “Analisis” sheet in the uploaded workbook.</div>
+ </div>
+ <div class="panel reveal" style="margin-top:22px">
+  <div class="kicker">DESCRIPTIVE STATISTICS</div>
+  <div class="metric-row" id="descriptiveStats"></div>
+  <p class="note">Correlation describes association in this dataset; it does not by itself establish physical causation.</p>
+ </div>
+</div></section>
+
+<section id="prediction"><div class="wrap">
+ <div class="head reveal"><div><div class="kicker">04 / REGRESSION EXPERIMENT</div><h2 class="title">Predict the<br>illumination.</h2></div>
+ <p class="intro">Select a future date to inspect the regression model's estimated illuminated fraction. Compare the estimate with the model's chronological holdout error.</p></div>
+ <div class="panel reveal">
+  <div class="kicker">LUNAR ILLUMINATION PREDICTION LAB</div>
+  <div class="lab-controls"><input type="date" id="predictionDate"><button class="action" id="runPrediction">RUN PREDICTION</button></div>
+  <div id="predictionOutput" class="result-grid">
+   <div class="result"><span>ESTIMATED ILLUMINATION</span><strong>—</strong></div>
+   <div class="result"><span>MODEL MAE</span><strong>—</strong></div>
+   <div class="result"><span>MODEL RMSE</span><strong>—</strong></div>
+   <div class="result"><span>MODEL TRAINING RECORDS</span><strong>—</strong></div>
+  </div>
+  <div class="note" id="predictionNote">Model estimates are not direct astronomical observations. Compare them with a validated ephemeris before scientific use.</div>
+ </div>
+</div></section>
+
+<section id="classification"><div class="wrap">
+ <div class="head reveal"><div><div class="kicker">05 / SUPERVISED CLASSIFICATION</div><h2 class="title">Classify the<br>lunar phase.</h2></div>
+ <p class="intro">The classifier assigns one of the eight phase categories learned from the historical labels. The evaluation panel reports holdout metrics from the chronological test split.</p></div>
+ <div class="panel reveal">
+  <div class="kicker">AUTOMATIC PHASE CLASSIFICATION LAB</div>
+  <div class="lab-controls"><input type="date" id="classDate"><button class="action" id="runClass">CLASSIFY DATE</button></div>
+  <div id="classOutput" class="result-grid">
+   <div class="result"><span>PREDICTED PHASE</span><strong>—</strong></div>
+   <div class="result"><span>TEST ACCURACY</span><strong>—</strong></div>
+   <div class="result"><span>WEIGHTED F1</span><strong>—</strong></div>
+   <div class="result"><span>TRAINING RECORDS</span><strong>—</strong></div>
+  </div>
+  <div class="chart-card" style="margin-top:24px;background:#211d2b;color:#fff"><div class="kicker">CONFUSION MATRIX · CHRONOLOGICAL HOLDOUT</div><div id="confusionMatrix" style="overflow:auto;margin-top:18px"></div></div>
+ </div>
+</div></section>
+
+<section id="method"><div class="wrap">
+ <div class="head reveal"><div><div class="kicker">06 / RESEARCH METHOD</div><h2 class="title">A transparent<br>workflow.</h2></div>
+ <p class="intro">The analysis separates source data, preprocessing, exploratory analysis, model development, and evaluation so the research process can be reviewed and reproduced.</p></div>
+ <div class="workflow">
+  <div class="step reveal"><small>01 / INPUT</small><b>Data collection</b><span>NASA JPL Horizons workbook records.</span></div>
+  <div class="step reveal"><small>02 / CLEANING</small><b>Preprocessing</b><span>Date alignment, missing-value checks, numeric conversion.</span></div>
+  <div class="step reveal"><small>03 / EXPLORATION</small><b>Data analysis</b><span>Descriptive statistics, temporal trends, variable relationships.</span></div>
+  <div class="step reveal"><small>04 / FEATURES</small><b>Feature engineering</b><span>Synodic-cycle and annual calendar features.</span></div>
+  <div class="step reveal"><small>05 / SPLIT</small><b>Chronological split</b><span>Earlier records for training, later records for testing.</span></div>
+  <div class="step reveal"><small>06 / MODELS</small><b>Regression & classification</b><span>Illumination estimation and eight-phase classification.</span></div>
+  <div class="step reveal"><small>07 / EVALUATION</small><b>Model evaluation</b><span>MAE/RMSE and accuracy/precision/recall/F1.</span></div>
+  <div class="step reveal"><small>08 / OUTPUT</small><b>Interpretation</b><span>Charts, prediction results, limitations, and research notes.</span></div>
+ </div>
+ <div class="panel reveal" style="margin-top:24px">
+  <div class="kicker">SOURCE WORKBOOK · METHOD PARAMETERS</div>
+  <div id="workbookMethod" style="margin-top:16px"></div>
+ </div>
+ <div class="note" style="color:#817b89;margin-top:25px">Important: the date-based model uses an approximate synodic-cycle feature. Its outputs are experimental model estimates, not a replacement for precise ephemeris calculations. The holdout split is chronological to reduce temporal leakage.</div>
+</div></section>
+
+<section id="team"><div class="wrap">
+ <div class="head reveal"><div><div class="kicker">07 / PROJECT CONTRIBUTORS</div><h2 class="title">The research<br>team.</h2></div>
+ <p class="intro">VIDENICHI is a collaborative project combining data preparation, analysis, scientific interpretation, and web development.</p></div>
+ <div class="team">
+  <div class="member reveal"><small>MEMBER 01</small><h3>Devina Afriza Dwi Lestari</h3><p>Project Researcher</p></div>
+  <div class="member reveal"><small>MEMBER 02</small><h3>Nisrina Puteri Effendi</h3><p>Data Analyst</p></div>
+  <div class="member reveal"><small>MEMBER 03</small><h3>Dwi Felisya</h3><p>Web Developer</p></div>
+  <div class="member reveal"><small>MEMBER 04</small><h3>Evelyn Chiara Prasaya</h3><p>Documentation</p></div>
+ </div>
+</div></section>
+
+<footer><div class="foot"><div><div class="kicker">VIDENICHI · LUNAR DATA RESEARCH</div><div class="foot-title">OBSERVE.<br>QUESTION.<br>UNDERSTAND.</div></div><small>ASTRONOMICAL DATA PROJECT<br>NASA JPL HORIZONS · HISTORICAL ARCHIVE<br>2026</small></div></footer>
+
+<script>
+const DATA = __DATA__;
+const PREDICTIONS = __PREDICTIONS__;
+const METRICS = __METRICS__;
+const STATUS = __STATUS__;
+const WORKBOOK_SUMMARY = __SUMMARY__;
+const WORKBOOK_METHOD = __METHOD__;
+const $ = id => document.getElementById(id);
+const fmt = (v,d=2) => v===null || v===undefined || !Number.isFinite(Number(v)) ? '—' : Number(v).toLocaleString('en-US',{maximumFractionDigits:d});
+const dateText = v => v ? new Date(v+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+const phaseLabels = ['New Moon','Waxing Crescent','First Quarter','Waxing Gibbous','Full Moon','Waning Gibbous','Last Quarter','Waning Crescent'];
+let filtered = DATA.slice();
+
+$('datasetStatus').textContent = STATUS;
+$('count').textContent = fmt(DATA.length,0);
+const avg = key => {const a=DATA.map(x=>Number(x[key])).filter(Number.isFinite);return a.length?a.reduce((s,v)=>s+v,0)/a.length:null};
+$('avgIllum').textContent = avg('illumination')===null?'—':fmt(avg('illumination'))+'%';
+$('avgDistance').textContent = avg('moon_distance')===null?'—':fmt(avg('moon_distance'),0)+' km';
+$('coverage').textContent = DATA.length ? DATA[0].date.slice(0,4)+'–'+DATA[DATA.length-1].date.slice(0,4) : '—';
+
+function fillPhaseFilter(){
+ const sel=$('phaseFilter'); [...new Set(DATA.map(x=>x.phase).filter(Boolean))].sort().forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;sel.appendChild(o);});
+}
+function renderTable(){
+ const cols=['date','phase','phase_angle','illumination','moon_distance','moon_x','moon_y','moon_z','sun_distance'];
+ $('tableHead').innerHTML='<tr>'+cols.map(c=>'<th>'+c.replaceAll('_',' ').toUpperCase()+'</th>').join('')+'</tr>';
+ $('tableBody').innerHTML=filtered.slice(0,160).map(r=>'<tr>'+cols.map(c=>'<td>'+(r[c]===null||r[c]===undefined?'—':typeof r[c]==='number'?fmt(r[c],3):r[c])+'</td>').join('')+'</tr>').join('');
+ $('filterStatus').textContent=`Showing ${Math.min(filtered.length,160)} of ${filtered.length} filtered records · full data available in CSV export`;
+}
+function applyFilter(){
+ const from=$('fromDate').value,to=$('toDate').value,phase=$('phaseFilter').value;
+ filtered=DATA.filter(r=>(!from||r.date>=from)&&(!to||r.date<=to)&&(!phase||r.phase===phase));
+ renderTable();
+}
+$('applyFilter').addEventListener('click',applyFilter);
+$('downloadCsv').addEventListener('click',()=>{
+ const cols=Object.keys(DATA[0]||{});
+ const csv=[cols.join(','),...filtered.map(r=>cols.map(k=>JSON.stringify(r[k]??'')).join(','))].join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='videnichi_lunar_research_data.csv';a.click();URL.revokeObjectURL(a.href);
+});
+fillPhaseFilter();renderTable();
+if(DATA.length){$('fromDate').value=DATA[0].date;$('toDate').value=DATA[DATA.length-1].date;}
+
+function chartLine(id, rows, key, color, label){
+ const sampled=rows.filter((r,i)=>i%Math.max(1,Math.ceil(rows.length/240))===0 && Number.isFinite(Number(r[key])));
+ if(!sampled.length){$(id).parentElement.insertAdjacentHTML('beforeend','<p class="note">No valid values for this variable.</p>');return;}
+ new Chart($(id),{type:'line',data:{labels:sampled.map(r=>r.date),datasets:[{label,data:sampled.map(r=>Number(r[key])),borderColor:color,backgroundColor:color+'22',pointRadius:0,borderWidth:1.8,fill:true,tension:.2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:6,color:'#777'},grid:{display:false}},y:{ticks:{color:'#777'},grid:{color:'#d4cfd0'}}}}});
+}
+function chartScatter(id, rows, xkey, ykey, color){
+ const pts=rows.filter(r=>Number.isFinite(Number(r[xkey]))&&Number.isFinite(Number(r[ykey]))).map(r=>({x:Number(r[xkey]),y:Number(r[ykey])}));
+ if(!pts.length){$(id).parentElement.insertAdjacentHTML('beforeend','<p class="note">No valid paired values for this relationship.</p>');return;}
+ new Chart($(id),{type:'scatter',data:{datasets:[{data:pts,backgroundColor:color+'99',pointRadius:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:xkey},grid:{color:'#d4cfd0'}},y:{title:{display:true,text:ykey},grid:{color:'#d4cfd0'}}}}});
+}
+if(DATA.length){
+ chartLine('illumChart',DATA,'illumination','#806a98','Illumination (%)');
+ chartLine('distanceChart',DATA,'moon_distance','#4f728b','Moon distance (km)');
+ chartScatter('phaseScatter',DATA,'phase_angle','illumination','#806a98');
+ chartScatter('distanceScatter',DATA,'moon_distance','illumination','#4f728b');
+}
+const statDefs=[
+ ['Illumination mean',avg('illumination'),'%'],['Illumination std. dev.',(()=>{let a=DATA.map(x=>Number(x.illumination)).filter(Number.isFinite);if(!a.length)return null;let m=a.reduce((s,v)=>s+v,0)/a.length;return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length)})(),'%'],
+ ['Moon distance min',Math.min(...DATA.map(x=>Number(x.moon_distance)).filter(Number.isFinite)),' km'],
+ ['Moon distance max',Math.max(...DATA.map(x=>Number(x.moon_distance)).filter(Number.isFinite)),' km']
+];
+$('descriptiveStats').innerHTML=statDefs.map(([n,v,u])=>`<div class="metric-box"><small>${n.toUpperCase()}</small><b>${Number.isFinite(v)?fmt(v,2)+u:'—'}</b></div>`).join('');
+
+// Render the original workbook's precomputed analysis sheet.
+$('workbookSummary').innerHTML = WORKBOOK_SUMMARY
+ .filter(row => String(row['Ringkasan']||'').trim() && String(row['Nilai']||'').trim())
+ .map(row => `<div class="metric-box"><small>${String(row['Ringkasan'])}</small><b style="font-size:18px">${String(row['Nilai'])}</b></div>`).join('');
+$('workbookMethod').innerHTML = WORKBOOK_METHOD
+ .filter(row => String(row['Item']||'').trim() && String(row['Keterangan']||'').trim())
+ .map(row => `<div style="display:grid;grid-template-columns:minmax(130px,.7fr) 2fr;gap:16px;padding:12px 0;border-bottom:1px solid #ffffff25">
+  <b style="font:11px DM Mono;color:#c5b4d5">${String(row['Item'])}</b>
+  <span style="font-size:12px;line-height:1.7;color:#e0d9e6">${String(row['Keterangan'])}</span>
+ </div>`).join('');
+
+function findPrediction(d){return PREDICTIONS.find(x=>x.date===d);}
+const reg=METRICS.regression||{},cls=METRICS.classification||{};
+if(DATA.length){const d=new Date(DATA[DATA.length-1].date+'T00:00:00');d.setDate(d.getDate()+30);$('predictionDate').value=d.toISOString().slice(0,10);$('classDate').value=d.toISOString().slice(0,10);}
+$('predictionDate').min=PREDICTIONS[0]?.date||'';$('predictionDate').max=PREDICTIONS[PREDICTIONS.length-1]?.date||'';
+function runPrediction(){
+ const p=findPrediction($('predictionDate').value);
+ if(!p||p.illumination===undefined){$('predictionOutput').innerHTML='<p class="empty">No model prediction is available for this date. Choose a date within the generated prediction period.</p>';return;}
+ $('predictionOutput').innerHTML=`
+ <div class="result"><span>ESTIMATED ILLUMINATION</span><strong>${fmt(p.illumination)}%</strong></div>
+ <div class="result"><span>HOLDOUT MAE</span><strong>${reg.mae===null||reg.mae===undefined?'—':fmt(reg.mae)+'%'}</strong></div>
+ <div class="result"><span>HOLDOUT RMSE</span><strong>${reg.rmse===null||reg.rmse===undefined?'—':fmt(reg.rmse)+'%'}</strong></div>
+ <div class="result"><span>TRAINING RECORDS</span><strong>${fmt(reg.n,0)}</strong></div>`;
+ $('predictionNote').textContent='Experimental regression estimate for '+dateText(p.date)+'. Holdout metrics are measured on the final chronological portion of the historical records.';
+}
+$('runPrediction').addEventListener('click',runPrediction);runPrediction();
+
+function runClassification(){
+ const p=findPrediction($('classDate').value);
+ if(!p||!p.phase){$('classOutput').innerHTML='<p class="empty">No classifier result for this date. Choose a date within the generated prediction period.</p>';return;}
+ $('classOutput').innerHTML=`
+ <div class="result"><span>PREDICTED PHASE</span><strong>${p.phase}</strong></div>
+ <div class="result"><span>HOLDOUT ACCURACY</span><strong>${cls.accuracy===null||cls.accuracy===undefined?'—':fmt(cls.accuracy*100,1)+'%'}</strong></div>
+ <div class="result"><span>WEIGHTED F1</span><strong>${cls.f1===null||cls.f1===undefined?'—':fmt(cls.f1,3)}</strong></div>
+ <div class="result"><span>TRAINING RECORDS</span><strong>${fmt(cls.n,0)}</strong></div>`;
+}
+$('runClass').addEventListener('click',runClassification);runClassification();
+if(cls.confusion&&cls.classes){
+ const labels=cls.classes, matrix=cls.confusion;
+ let h='<table style="border-collapse:collapse;width:100%;font:10px DM Mono;color:#eee"><tr><th style="padding:8px">ACTUAL ↓ / PREDICTED →</th>'+labels.map(x=>'<th style="padding:8px">'+x+'</th>').join('')+'</tr>';
+ matrix.forEach((row,i)=>{h+='<tr><th style="text-align:left;padding:8px">'+labels[i]+'</th>'+row.map(v=>'<td style="text-align:center;padding:8px;border:1px solid #ffffff22">'+v+'</td>').join('')+'</tr>';});h+='</table>';$('confusionMatrix').innerHTML=h;
+}else{$('confusionMatrix').textContent='Classification model could not be trained from the available phase labels.';}
+
+// GSAP + Lenis: smooth native scrolling with ScrollTrigger-synchronised reveals.
+const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!reduceMotion && window.gsap && window.ScrollTrigger){
+ gsap.registerPlugin(ScrollTrigger);
+ if(window.Lenis){
+  const lenis=new Lenis({duration:1.15,easing:t=>Math.min(1,1.001-Math.pow(2,-10*t)),smoothWheel:true,gestureOrientation:'vertical',smoothTouch:false});
+  lenis.on('scroll',ScrollTrigger.update);
+  gsap.ticker.add(t=>lenis.raf(t*1000));
+  gsap.ticker.lagSmoothing(0);
+ }
+ gsap.utils.toArray('.reveal').forEach(el=>gsap.fromTo(el,{y:42,autoAlpha:0},{y:0,autoAlpha:1,duration:1,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 88%',toggleActions:'play none none none'}}));
+ gsap.to('#heroArt',{yPercent:13,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:1}});
+ gsap.to('#heroMoon',{rotation:32,scale:1.05,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:1}});
+ gsap.to('#progress',{width:'100%',ease:'none',scrollTrigger:{trigger:document.body,start:'top top',end:'bottom bottom',scrub:.2}});
+ gsap.utils.toArray('.phase').forEach((el,i)=>gsap.fromTo(el,{y:30,autoAlpha:0},{y:0,autoAlpha:1,duration:.65,delay:(i%4)*.07,scrollTrigger:{trigger:el,start:'top 90%'}}));
+}
+
+// Language toggle keeps the research labels understandable in Indonesian.
+let isID=false;
+$('langBtn').addEventListener('click',()=>{
+ isID=!isID;
+ $('langBtn').textContent=isID?'EN / ID':'ID / EN';
+ document.querySelectorAll('[data-id]').forEach(el=>{if(isID){if(!el.dataset.original)el.dataset.original=el.innerHTML;el.innerHTML=el.dataset.id;}else if(el.dataset.original){el.innerHTML=el.dataset.original;}});
+});
+</script>
+</body>
+</html>
+"""
+
+html = (html.replace("__DATA__", data_json)
+            .replace("__PREDICTIONS__", pred_json)
+            .replace("__METRICS__", metrics_json)
+            .replace("__STATUS__", status_json)
+            .replace("__SUMMARY__", summary_json)
+            .replace("__METHOD__", method_json))
+components.html(html, height=1100, scrolling=True)
