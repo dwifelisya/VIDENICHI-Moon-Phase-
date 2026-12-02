@@ -316,7 +316,7 @@ method_json = json.dumps(workbook_method, ensure_ascii=False, default=str)
 st.markdown("""
 <style>
 [data-testid="stHeader"],[data-testid="stToolbar"],#MainMenu,footer{visibility:hidden;height:0}
-.stApp{background:#111018}
+.stApp{background:#efede8}
 .block-container{padding:0!important;max-width:100%!important}
 iframe{border:0}
 </style>
@@ -377,7 +377,7 @@ section{padding:120px 0}.head{display:flex;justify-content:space-between;align-i
 .metric-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:25px 0}.metric-box{border:1px solid #ffffff28;padding:17px}.metric-box small{font:9px var(--mono);color:#bcb2c8}.metric-box b{display:block;font:26px var(--serif);margin-top:8px}
 .workflow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.step{border:1px solid var(--line);padding:18px;min-height:120px;background:#f7f5f1}.step small{font:10px var(--mono);color:var(--violet)}.step b{display:block;font:17px var(--serif);margin:10px 0 6px}.step span{font-size:11px;color:var(--muted);line-height:1.6}
 .team{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}.member{border-top:1px solid var(--ink);padding:18px 0}.member small{font:10px var(--mono);color:var(--violet)}.member h3{font:21px var(--serif);margin:18px 0 5px}.member p{font-size:11px;color:var(--muted)}
-.reveal{opacity:0;transform:translateY(34px)}.pin-caption{color:#c9bed4;font:10px var(--mono);letter-spacing:1.4px}
+.reveal{opacity:1;visibility:visible;transform:none}.pin-caption{color:#c9bed4;font:10px var(--mono);letter-spacing:1.4px}
 footer{background:var(--night);color:white;padding:65px 5%}.foot{width:min(1180px,100%);margin:auto;display:flex;justify-content:space-between;align-items:end;gap:25px}.foot-title{font:clamp(38px,6vw,76px)/.94 var(--serif)}.foot small{font:9px var(--mono);line-height:2;color:#bcb3c7}
 .note{font-size:11px;line-height:1.7;color:#a99fb2}.empty{font-size:13px;line-height:1.8;color:#d8cfdf}
 @media(max-width:800px){.nav{flex-wrap:wrap}.navlinks{order:3;width:100%;overflow-x:auto;padding:8px 0 2px}.hero-grid,.research-intro{grid-template-columns:1fr}.hero{padding:145px 0 100px}.hero-art{min-height:320px}.head{display:block}.intro{margin-top:14px}.phase-grid{grid-template-columns:repeat(2,1fr)}.data-stats,.metric-row{grid-template-columns:repeat(2,1fr)}.chart-grid{grid-template-columns:1fr}.workflow{grid-template-columns:repeat(2,1fr)}.team{grid-template-columns:repeat(2,1fr)}section{padding:82px 0}.foot{display:block}.foot small{display:block;margin-top:25px}}
