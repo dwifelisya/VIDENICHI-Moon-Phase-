@@ -32,7 +32,7 @@ _excel_files = sorted(
 )
 DATA_FILE = next((f for f in _excel_files if f.name.lower() == "dataset_moon_phase.xlsx"),
                  _excel_files[0] if _excel_files else APP_DIR / "dataset_moon_phase.xlsx")
-JPL_API = "https://ssd-api.jpl.nasa.gov/api/horizons.api"
+JPL_API = "https://ssd.jpl.nasa.gov/api/horizons.api"
 LOCAL_TZ = ZoneInfo("Asia/Jakarta")
 
 
@@ -228,9 +228,23 @@ try:
     live_status = "LIVE"
     live_error = ""
 except Exception as exc:
-    live_data = None
-    live_status = "UNAVAILABLE"
-    live_error = str(exc)
+    # Tetap tampilkan nama fase berdasarkan siklus sinodis jika layanan Horizons
+    # sedang tidak dapat diakses. Ini bukan hasil observasi mentah NASA/JPL.
+    reference_new_moon = datetime(2000, 1, 6, 18, 14, tzinfo=ZoneInfo("UTC"))
+    utc_now = now_local.astimezone(ZoneInfo("UTC"))
+    age_days = ((utc_now - reference_new_moon).total_seconds() / 86400) % 29.530588853
+    illumination = (1 - math.cos(2 * math.pi * age_days / 29.530588853)) * 50
+    live_data = {
+        "phase": phase_from_age(age_days),
+        "age": age_days,
+        "illumination": illumination,
+        "distance": None,
+        "phase_angle": None,
+        "timestamp": now_local.strftime("%Y-%m-%d %H:%M"),
+        "source": "Lunar cycle calculation",
+    }
+    live_status = "CALCULATED"
+    live_error = ""
 
 live_json = json.dumps(live_data, ensure_ascii=False) if live_data else "null"
 
@@ -377,7 +391,7 @@ section{padding:110px 0}.head{display:flex;justify-content:space-between;align-i
 </div></section>
 <section id="calendar"><div class="wrap">
  <div class="head reveal"><div><div class="kicker" data-en="03 / LUNAR CALENDAR" data-id="03 / KALENDER BULAN">03 / LUNAR CALENDAR</div><h2 class="title" data-en="The Moon,<br>day by day." data-id="Bulan,<br>hari demi hari.">The Moon,<br>day by day.</h2></div>
- <p class="intro" data-en="Check today's NASA/JPL calculation, then browse the historical observations in your workbook." data-id="Lihat perhitungan NASA/JPL hari ini, lalu jelajahi catatan historis dari workbook.">Check today's NASA/JPL calculation, then browse the historical observations in your workbook.</p></div>
+ <p class="intro" data-en="See the current Moon phase and why it looks that way, then browse dates in your Excel archive." data-id="Lihat fase Bulan saat ini beserta alasannya, lalu telusuri tanggal dalam arsip Excel.">See the current Moon phase and why it looks that way, then browse dates in your Excel archive.</p></div>
  <div class="panel reveal">
   <div class="live-card">
    <div><div class="live-orb" id="liveOrb"></div><div id="liveOrbLabel" class="live-time" style="text-align:center;margin-top:12px">Moon phase</div></div>
@@ -385,11 +399,7 @@ section{padding:110px 0}.head{display:flex;justify-content:space-between;align-i
     <div class="live-status" id="liveStatus">NASA/JPL · LIVE DATA</div>
     <div class="live-phase" id="livePhase">Loading today's Moon…</div>
     <div class="live-time" id="liveTime">—</div>
-    <div class="live-metrics">
-     <div><span data-en="ILLUMINATION" data-id="PENCAHAYAAN">ILLUMINATION</span><strong id="liveIllum">—</strong></div>
-     <div><span data-en="EARTH DISTANCE" data-id="JARAK BUMI">EARTH DISTANCE</span><strong id="liveDist">—</strong></div>
-     <div><span data-en="PHASE ANGLE" data-id="SUDUT FASE">PHASE ANGLE</span><strong id="liveAngle">—</strong></div>
-    </div>
+    <p id="liveWhy" class="intro" style="max-width:650px;margin-top:18px" data-en="The Moon's phase depends on how much of its sunlit half is visible from Earth." data-id="Fase Bulan ditentukan oleh seberapa banyak bagian Bulan yang terkena cahaya Matahari terlihat dari Bumi.">The Moon's phase depends on how much of its sunlit half is visible from Earth.</p>
    </div>
   </div>
   <div class="kicker" style="color:#c7bdcf" data-en="LOOK UP AN ARCHIVE OBSERVATION" data-id="CARI DATA ARSIP">LOOK UP AN ARCHIVE OBSERVATION</div>
@@ -404,7 +414,7 @@ section{padding:110px 0}.head{display:flex;justify-content:space-between;align-i
  <div class="sim"><div class="sim-stage reveal" style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px"><div class="sim-moon" id="simMoon"></div><div id="simMoonLabel" style="font:15px var(--mono);letter-spacing:1px;color:#e8e1ee;text-align:center">—</div></div>
  <div class="reveal"><div class="kicker" data-en="SELECT AN OBSERVATION" data-id="PILIH PENGAMATAN">SELECT AN OBSERVATION</div><h3 id="simPhase" style="font:38px var(--serif)">Moon observation</h3>
  <p id="simDate" class="intro">—</p><input type="range" id="slider" min="0" max="0" value="0">
- <div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><small data-en="ILLUMINATION" data-id="PENCAHAYAAN">ILLUMINATION</small><strong id="simIllum">—</strong></div><div class="stat"><small data-en="DISTANCE" data-id="JARAK">DISTANCE</small><strong id="simDist">—</strong></div></div></div></div>
+ <p id="simWhy" class="intro" style="margin-top:20px">—</p></div></div>
 </div></section>
 <section id="data"><div class="wrap">
  <div class="head reveal"><div><div class="kicker" data-en="05 / DATA ARCHIVE" data-id="05 / ARSIP DATA">05 / DATA ARCHIVE</div><h2 class="title" data-en="Numbers tell<br>a story." data-id="Angka juga<br>bercerita.">Numbers tell<br>a story.</h2></div>
@@ -463,6 +473,33 @@ function phaseName(value) {
  const key = String(value || '').trim();
  return names[key] || (key && key !== 'Unknown' ? key : (lang === 'id' ? 'Fase tidak diketahui' : 'Phase unavailable'));
 }
+function phaseExplanation(value) {
+ const en = {
+  'New Moon':'The Moon is between Earth and the Sun, so the side lit by the Sun mostly faces away from us.',
+  'Waxing Crescent':'A thin sunlit crescent is visible, and the illuminated part is growing each night.',
+  'First Quarter':'We see about half of the Moon’s visible disk illuminated while the lit portion is increasing.',
+  'Waxing Gibbous':'More than half of the visible disk is lit, and the illuminated portion is still growing.',
+  'Full Moon':'Earth is approximately between the Sun and the Moon, so the Moon’s visible side appears fully illuminated.',
+  'Waning Gibbous':'More than half of the visible disk is lit, but the illuminated portion is shrinking.',
+  'Last Quarter':'About half of the visible disk is illuminated, and the lit portion is decreasing.',
+  'Third Quarter':'About half of the visible disk is illuminated, and the lit portion is decreasing.',
+  'Waning Crescent':'Only a thin crescent remains visible before the next New Moon.'
+ };
+ const id = {
+  'New Moon':'Bulan berada kira-kira di antara Bumi dan Matahari. Sisi Bulan yang terkena cahaya Matahari membelakangi Bumi, sehingga Bulan tampak gelap.',
+  'Waxing Crescent':'Bagian Bulan yang terang masih berupa sabit tipis dan ukurannya bertambah setiap malam.',
+  'First Quarter':'Sekitar setengah permukaan Bulan yang terlihat dari Bumi terkena cahaya Matahari. Bagian terang sedang bertambah.',
+  'Waxing Gibbous':'Lebih dari setengah permukaan Bulan terlihat terang dan bagian terang masih bertambah menuju purnama.',
+  'Full Moon':'Bumi berada kira-kira di antara Matahari dan Bulan, sehingga sisi Bulan yang menghadap Bumi tampak hampir seluruhnya terang.',
+  'Waning Gibbous':'Lebih dari setengah permukaan Bulan masih terlihat terang, tetapi bagian terangnya mulai berkurang.',
+  'Last Quarter':'Sekitar setengah permukaan Bulan terlihat terang. Bagian terang sedang berkurang.',
+  'Third Quarter':'Sekitar setengah permukaan Bulan terlihat terang. Bagian terang sedang berkurang.',
+  'Waning Crescent':'Bagian Bulan yang terlihat terang tinggal berupa sabit tipis sebelum kembali ke fase Bulan Baru.'
+ };
+ const key = String(value || '');
+ return lang === 'id' ? (id[key] || 'Bentuk Bulan yang terlihat berubah karena posisi relatif Matahari, Bumi, dan Bulan selama Bulan mengorbit Bumi.') : (en[key] || 'The Moon’s appearance changes as the relative positions of the Sun, Earth, and Moon change during the lunar orbit.');
+}
+
 function fmt(value, digits=2) {
  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
  return Number(value).toLocaleString(lang === 'id' ? 'id-ID' : 'en-US', {maximumFractionDigits:digits});
@@ -481,19 +518,19 @@ function setMoonVisual(element, illumination, phase) {
 function updateLive() {
  const status = document.getElementById('liveStatus');
  if (!LIVE) {
-  status.textContent = 'NASA/JPL · LIVE DATA UNAVAILABLE';
-  document.getElementById('livePhase').textContent = lang === 'id' ? 'Data realtime belum tersedia' : 'Live data unavailable';
-  document.getElementById('liveOrbLabel').textContent = lang === 'id' ? 'Fase Bulan belum tersedia' : 'Moon phase unavailable';
-  document.getElementById('liveError').textContent = __LIVE_ERROR__;
+  status.textContent = lang === 'id' ? 'FASE BULAN · PERHITUNGAN SIKLUS' : 'MOON PHASE · CYCLE CALCULATION';
+  document.getElementById('livePhase').textContent = lang === 'id' ? 'Fase belum dapat dimuat' : 'Phase could not be loaded';
+  document.getElementById('liveOrbLabel').textContent = lang === 'id' ? 'Periksa koneksi data' : 'Check data connection';
+  document.getElementById('liveWhy').textContent = __LIVE_ERROR__;
+  document.getElementById('liveError').textContent = '';
   return;
  }
- status.textContent = 'NASA/JPL HORIZONS · LIVE';
+ status.textContent = LIVE.source === 'NASA/JPL Horizons' ? 'NASA/JPL · LIVE' : (lang === 'id' ? 'FASE BULAN · HASIL PERHITUNGAN' : 'MOON PHASE · CALCULATED');
  document.getElementById('livePhase').textContent = phaseName(LIVE.phase);
  document.getElementById('liveOrbLabel').textContent = phaseName(LIVE.phase);
- document.getElementById('liveTime').textContent = (lang === 'id' ? 'WAKTU BANDUNG/JAKARTA · ' : 'LOCAL TIME · ') + LIVE.timestamp + ' WIB';
- document.getElementById('liveIllum').textContent = fmt(LIVE.illumination, 1) + '%';
- document.getElementById('liveDist').textContent = fmt(LIVE.distance, 0) + ' km';
- document.getElementById('liveAngle').textContent = fmt(LIVE.phase_angle, 1) + '°';
+ document.getElementById('liveTime').textContent = (lang === 'id' ? 'WAKTU LOKAL · ' : 'LOCAL TIME · ') + LIVE.timestamp + ' WIB';
+ document.getElementById('liveWhy').textContent = phaseExplanation(LIVE.phase);
+ document.getElementById('liveError').textContent = '';
  setMoonVisual(document.getElementById('liveOrb'), LIVE.illumination, LIVE.phase);
  setMoonVisual(document.getElementById('heroMoon'), LIVE.illumination, LIVE.phase);
  document.querySelectorAll('#about .moon').forEach(el => setMoonVisual(el, LIVE.illumination, LIVE.phase));
@@ -522,14 +559,11 @@ function updateCalendar() {
   output.innerHTML = '<p class="empty">' + (lang === 'id' ? 'Tidak ada data arsip untuk tanggal ini.' : 'No archive observation for this date.') + '</p>';
   note.textContent = DATA[0].date + ' — ' + DATA[DATA.length-1].date; return;
  }
- output.innerHTML = `<div class="kicker">${lang === 'id' ? 'HASIL PENGAMATAN · ARSIP EXCEL' : 'OBSERVATION RESULT · EXCEL ARCHIVE'}</div>
- <h2 style="font:clamp(30px,5vw,52px) var(--serif);margin:12px 0 22px">${phaseName(item.phase)}</h2>
- <div class="result">
- <div><span>${lang === 'id' ? 'TANGGAL' : 'DATE'}</span><strong>${item.date}</strong></div>
- <div><span>${lang === 'id' ? 'PENCAHAYAAN' : 'ILLUMINATION'}</span><strong>${item.illumination == null ? '—' : fmt(item.illumination)+'%'}</strong></div>
- <div><span>${lang === 'id' ? 'JARAK BULAN' : 'MOON DISTANCE'}</span><strong>${item.distance == null ? '—' : fmt(item.distance)+' km'}</strong></div>
- </div>`;
- note.textContent = lang === 'id' ? 'Data berasal dari catatan dalam dataset Excel, bukan data realtime.' : 'Values come from the Excel archive, not live data.';
+ output.innerHTML = `<div class="kicker">${lang === 'id' ? 'FASE BULAN PADA TANGGAL INI' : 'MOON PHASE ON THIS DATE'}</div>
+ <h2 style="font:clamp(30px,5vw,52px) var(--serif);margin:12px 0 14px">${phaseName(item.phase)}</h2>
+ <div class="result"><div><span>${lang === 'id' ? 'TANGGAL' : 'DATE'}</span><strong>${item.date}</strong></div></div>
+ <p class="intro" style="margin-top:18px">${phaseExplanation(item.phase)}</p>`;
+ note.textContent = lang === 'id' ? 'Nama fase diambil dari dataset Excel. Jika label fase kosong, website memperkirakannya dari siklus Bulan.' : 'The phase name comes from the Excel archive. If its phase label is blank, the website estimates it from the lunar cycle.';
 }
 dateInput.addEventListener('change', updateCalendar);
 document.getElementById('latest').addEventListener('click', () => {
@@ -548,8 +582,7 @@ function updateSimulator() {
  document.getElementById('simPhase').textContent = phaseName(item.phase);
  document.getElementById('simMoonLabel').textContent = phaseName(item.phase);
  document.getElementById('simDate').textContent = item.date;
- document.getElementById('simIllum').textContent = item.illumination == null ? '—' : fmt(item.illumination)+'%';
- document.getElementById('simDist').textContent = item.distance == null ? '—' : fmt(item.distance)+' km';
+ document.getElementById('simWhy').textContent = phaseExplanation(item.phase);
  setMoonVisual(document.getElementById('simMoon'), item.illumination, item.phase);
 }
 slider.addEventListener('input', updateSimulator);
