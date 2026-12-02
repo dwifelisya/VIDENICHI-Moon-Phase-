@@ -391,7 +391,42 @@ html.gsap-ready .reveal{opacity:0;transform:translateY(32px)}footer{background:v
    <p id="chartEmpty" class="note" style="color:#77727a;display:none"></p>
   </div>
  </div>
+<div class="vid-table-section">
+  <div class="kicker" data-en="OBSERVATION RECORDS" data-id="CATATAN PENGAMATAN">OBSERVATION RECORDS</div>
+  <h2 class="title" data-en="The data<br>behind the chart." data-id="Data<br>di balik grafik.">The data<br>behind the chart.</h2>
+  <p class="intro" data-en="Detailed lunar observations from the uploaded Excel dataset." data-id="Detail pengamatan Bulan dari dataset Excel yang diunggah.">Detailed lunar observations from the uploaded Excel dataset.</p>
 
+  <div class="vid-table-scroll">
+   <table class="vid-data-table">
+    <thead>
+     <tr>
+      <th>NO.</th>
+      <th data-en="DATE" data-id="TANGGAL">DATE</th>
+      <th data-en="MOON PHASE" data-id="FASE BULAN">MOON PHASE</th>
+      <th data-en="ILLUMINATION" data-id="ILUMINASI">ILLUMINATION</th>
+      <th data-en="DISTANCE (KM)" data-id="JARAK (KM)">DISTANCE (KM)</th>
+     </tr>
+    </thead>
+    <tbody id="archiveTableBody">
+     <tr><td colspan="5">Loading data...</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <p class="note" id="archiveTableCount" style="color:#77727a;margin-top:15px">—</p>
+ </div>
+
+ <style>
+ .vid-table-section{margin-top:85px}
+ .vid-table-scroll{margin-top:28px;overflow-x:auto;border:1px solid var(--line);background:var(--paper)}
+ .vid-data-table{width:100%;border-collapse:collapse;min-width:650px;text-align:left}
+ .vid-data-table th{font:10px var(--mono);letter-spacing:1px;color:var(--purple);padding:18px 15px;border-bottom:1px solid var(--line);background:#e9e4eb}
+ .vid-data-table td{font-size:12px;padding:17px 15px;border-bottom:1px solid var(--line);color:var(--ink)}
+ .vid-data-table tbody tr{transition:background .2s}
+ .vid-data-table tbody tr:hover{background:#eae5ed}
+ .vid-data-table tbody tr:last-child td{border-bottom:0}
+ .vid-data-table td:first-child{font:10px var(--mono);color:var(--purple)}
+ @media(max-width:760px){.vid-table-section{margin-top:60px}.vid-data-table th,.vid-data-table td{padding:14px 12px}}
+ </style>
  <div style="margin-top:90px">
   <div class="kicker" data-en="DATA SOURCES" data-id="SUMBER DATA">DATA SOURCES</div>
   <h2 class="title" data-en="Where does<br>the data come from?" data-id="Dari mana<br>data diperoleh?">Where does<br>the data come from?</h2>
@@ -545,7 +580,44 @@ function fmt(value, digits = 1) {
 }
 
 const byDate = new Map(DATA.map(item => [item.date, item]));
+function renderArchiveTable() {
+ const tbody = document.getElementById('archiveTableBody');
+ const counter = document.getElementById('archiveTableCount');
 
+ if (!tbody) return;
+
+ if (!DATA.length) {
+  tbody.innerHTML = '<tr><td colspan="5">No archive data available.</td></tr>';
+  if (counter) counter.textContent = '0 observations';
+  return;
+ }
+
+ const escapeHTML = value => String(value ?? '—').replace(/[&<>"']/g, char => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+ }[char]));
+
+ tbody.innerHTML = DATA.map((item, index) => {
+  const state = calculateMoonState(new Date(item.date + 'T12:00:00'));
+  const phase = item.phase || item.phase_name || state.phase;
+  const illumination = item.illumination == null ? '—' : fmt(item.illumination) + '%';
+  const distance = item.distance == null ? '—' : fmt(item.distance, 0) + ' km';
+
+  return `
+   <tr>
+    <td>${index + 1}</td>
+    <td>${escapeHTML(item.date)}</td>
+    <td>${escapeHTML(phaseName(phase))}</td>
+    <td>${illumination}</td>
+    <td>${distance}</td>
+   </tr>`;
+ }).join('');
+
+ if (counter) {
+  counter.textContent = lang === 'id'
+   ? `Menampilkan ${DATA.length} catatan pengamatan dari dataset Excel.`
+   : `Showing ${DATA.length} observation records from the Excel dataset.`;
+ }
+}
 function phaseName(value) {
  if (lang === 'en') return value || 'Unknown';
  const names = {'New Moon':'Bulan Baru','Waxing Crescent':'Sabit Awal','First Quarter':'Perbani Awal','Waxing Gibbous':'Cembung Awal','Full Moon':'Purnama','Waning Gibbous':'Cembung Akhir','Last Quarter':'Perbani Akhir','Third Quarter':'Perbani Akhir','Waning Crescent':'Sabit Akhir','New':'Bulan Baru','Full':'Purnama'};
@@ -754,6 +826,7 @@ document.getElementById('count').textContent = fmt(DATA.length, 0);
 document.getElementById('avgI').textContent = illum.length ? fmt(illum.reduce((s,x)=>s+Number(x.illumination),0)/illum.length)+'%' : '—';
 document.getElementById('avgD').textContent = dist.length ? fmt(dist.reduce((s,x)=>s+Number(x.distance),0)/dist.length)+' km' : '—';
 document.getElementById('period').textContent = DATA.length ? DATA[0].date+' — '+DATA[DATA.length-1].date : '—';
+renderArchiveTable();
 
 if (illum.length && window.Chart) {
  const step = Math.max(1, Math.ceil(illum.length/180));
