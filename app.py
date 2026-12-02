@@ -414,10 +414,85 @@ html.gsap-ready .reveal{opacity:0;transform:translateY(32px)}footer{background:v
   </div>
   <p class="note" id="archiveTableCount" style="color:#77727a;margin-top:15px">—</p>
  </div>
+<div class="vid-table-section" style="margin-top:80px">
 
+    <div class="kicker">THE PHYSICS BEHIND THE MOON</div>
+
+    <h2 class="title">
+        Understanding the Moon<br>through physics.
+    </h2>
+
+    <p class="intro">
+        Lunar observations can be explained through orbital mechanics,
+        gravitational interaction, and reflected sunlight.
+    </p>
+
+    <div class="vid-table-scroll" style="max-height:none">
+
+        <div style="padding:25px;border-bottom:1px solid var(--line)">
+            <h3>01. Lunar Orbital Distance</h3>
+            <p>
+                Jarak Bumi dan Bulan berubah karena orbit Bulan berbentuk
+                elips. Perubahan jarak ini dapat dijelaskan menggunakan
+                persamaan orbit elips.
+            </p>
+            <p><strong>Rumus:</strong></p>
+            <p>r = a(1 − e²) / (1 + e cos ν)</p>
+            <p>
+                r = jarak Bulan, a = sumbu semi-mayor,
+                e = eksentrisitas, ν = anomali sebenarnya.
+            </p>
+        </div>
+
+        <div style="padding:25px;border-bottom:1px solid var(--line)">
+            <h3>02. Moon Illumination</h3>
+            <p>
+                Iluminasi merupakan persentase bagian permukaan Bulan
+                yang terlihat terang dari Bumi akibat pantulan cahaya Matahari.
+            </p>
+            <p><strong>Rumus:</strong></p>
+            <p>k = (1 + cos α) / 2 × 100%</p>
+            <p>
+                k = persentase iluminasi dan α = sudut fase Bulan.
+            </p>
+        </div>
+
+        <div style="padding:25px">
+            <h3>03. Lunar Orbital Period</h3>
+            <p>
+                Bulan bergerak mengelilingi Bumi secara periodik.
+                Gerakan ini berkaitan dengan periode dan kecepatan sudut.
+            </p>
+            <p><strong>Rumus:</strong></p>
+            <p>T = 2π / ω</p>
+            <p>
+                T = periode orbit dan ω = kecepatan sudut.
+            </p>
+        </div>
+
+    </div>
+</div>
  <style>
  .vid-table-section{margin-top:85px}
- .vid-table-scroll{margin-top:28px;overflow-x:auto;border:1px solid var(--line);background:var(--paper)}
+ .vid-table-scroll {
+    margin-top: 28px;
+    max-height: 420px;
+    overflow-y: auto;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    background: var(--paper);
+}
+
+.vid-data-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+}
+
+.vid-data-table th {
+    position: sticky;
+    top: 0;
+}
  .vid-data-table{width:100%;border-collapse:collapse;min-width:650px;text-align:left}
  .vid-data-table th{font:10px var(--mono);letter-spacing:1px;color:var(--purple);padding:18px 15px;border-bottom:1px solid var(--line);background:#e9e4eb}
  .vid-data-table td{font-size:12px;padding:17px 15px;border-bottom:1px solid var(--line);color:var(--ink)}
