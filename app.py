@@ -323,6 +323,192 @@ html.gsap-ready .reveal{opacity:0;transform:translateY(32px)}footer{background:v
   <div class="phase reveal"><small>PHASE 07</small><h3 data-en="Last Quarter" data-id="Perbani Akhir">Last Quarter</h3><p data-en="Half of the visible disk is lit again." data-id="Setengah bagian Bulan kembali tampak terang.">Half of the visible disk is lit again.</p></div>
   <div class="phase reveal"><small>PHASE 08</small><h3 data-en="Waning Crescent" data-id="Sabit Akhir">Waning Crescent</h3><p data-en="A narrow crescent remains before the next cycle." data-id="Sabit tipis tersisa sebelum siklus berikutnya.">A narrow crescent remains before the next cycle.</p></div>
  </div>
+ <!-- LUNAR ILLUMINATION EXPLANATION -->
+<div class="lunar-illumination">
+
+    <div class="kicker">LUNAR SCIENCE</div>
+
+    <h2 class="title">
+        Understanding Moon<br>Illumination.
+    </h2>
+
+    <p class="intro">
+        The Moon's appearance changes throughout its lunar cycle.
+        Its illumination represents the percentage of the lunar surface
+        visible from Earth that is illuminated by sunlight.
+    </p>
+
+    <div class="illumination-grid">
+
+        <div class="illumination-card">
+            <span class="illumination-number">01</span>
+            <h3>New Moon</h3>
+            <div class="illumination-value">~0%</div>
+            <p>
+                The Moon is positioned between Earth and the Sun.
+                Its illuminated side faces away from Earth, making it
+                nearly invisible in the night sky.
+            </p>
+            <span class="illumination-status">MINIMUM ILLUMINATION</span>
+        </div>
+
+        <div class="illumination-card">
+            <span class="illumination-number">02</span>
+            <h3>Waxing Crescent</h3>
+            <div class="illumination-value">0–50%</div>
+            <p>
+                A small crescent becomes visible as the illuminated
+                portion gradually increases.
+            </p>
+            <span class="illumination-status">ILLUMINATION INCREASING</span>
+        </div>
+
+        <div class="illumination-card">
+            <span class="illumination-number">03</span>
+            <h3>First Quarter</h3>
+            <div class="illumination-value">~50%</div>
+            <p>
+                Approximately half of the Moon's visible disk is
+                illuminated by sunlight.
+            </p>
+            <span class="illumination-status">HALF ILLUMINATED</span>
+        </div>
+
+        <div class="illumination-card">
+            <span class="illumination-number">04</span>
+            <h3>Waxing Gibbous</h3>
+            <div class="illumination-value">50–100%</div>
+            <p>
+                More than half of the visible lunar disk is illuminated,
+                approaching the Full Moon phase.
+            </p>
+            <span class="illumination-status">ILLUMINATION INCREASING</span>
+        </div>
+
+        <div class="illumination-card">
+            <span class="illumination-number">05</span>
+            <h3>Full Moon</h3>
+            <div class="illumination-value">~100%</div>
+            <p>
+                The Moon's visible disk appears almost completely
+                illuminated from Earth's perspective.
+            </p>
+            <span class="illumination-status">MAXIMUM ILLUMINATION</span>
+        </div>
+
+        <div class="illumination-card">
+            <span class="illumination-number">06</span>
+            <h3>Waning Gibbous</h3>
+            <div class="illumination-value">100–50%</div>
+            <p>
+                The illuminated portion gradually decreases after
+                the Full Moon.
+            </p>
+            <span class="illumination-status">ILLUMINATION DECREASING</span>
+        </div>
+
+        <div class="illumination-card">
+            <span class="illumination-number">07</span>
+            <h3>Last Quarter</h3>
+            <div class="illumination-value">~50%</div>
+            <p>
+                Approximately half of the visible lunar disk remains
+                illuminated as the cycle continues.
+            </p>
+            <span class="illumination-status">HALF ILLUMINATED</span>
+        </div>
+
+        <div class="illumination-card">
+            <span class="illumination-number">08</span>
+            <h3>Waning Crescent</h3>
+            <div class="illumination-value">50–0%</div>
+            <p>
+                The visible illuminated crescent becomes smaller
+                until the next New Moon.
+            </p>
+            <span class="illumination-status">ILLUMINATION DECREASING</span>
+        </div>
+
+    </div>
+</div>
+
+<style>
+.lunar-illumination {
+    margin-top: 100px;
+}
+
+.illumination-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: 45px;
+    background: var(--line);
+    border: 1px solid var(--line);
+}
+
+.illumination-card {
+    background: var(--paper);
+    padding: 28px 22px;
+    min-width: 0;
+    transition: background .3s ease;
+}
+
+.illumination-card:hover {
+    background: #eee9f0;
+}
+
+.illumination-number {
+    font: 10px var(--mono);
+    color: var(--purple);
+    letter-spacing: 2px;
+}
+
+.illumination-card h3 {
+    font-size: 17px;
+    margin: 25px 0 12px;
+    color: var(--ink);
+}
+
+.illumination-value {
+    font-size: 27px;
+    font-weight: 500;
+    color: var(--purple);
+    margin-bottom: 15px;
+}
+
+.illumination-card p {
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--ink);
+    min-height: 85px;
+}
+
+.illumination-status {
+    display: inline-block;
+    font: 9px var(--mono);
+    letter-spacing: 1px;
+    color: var(--purple);
+    border-top: 1px solid var(--line);
+    padding-top: 15px;
+    margin-top: 10px;
+}
+
+@media(max-width: 900px) {
+    .illumination-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media(max-width: 520px) {
+    .illumination-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .illumination-card p {
+        min-height: auto;
+    }
+}
+</style>
 </div></section>
 <section id="calendar"><div class="wrap">
  <div class="head reveal"><div><div class="kicker" data-en="03 / LUNAR CALENDAR" data-id="03 / KALENDER BULAN">03 / LUNAR CALENDAR</div><h2 class="title" data-en="The Moon,<br>day by day." data-id="Bulan,<br>hari demi hari.">The Moon,<br>day by day.</h2></div>
@@ -626,10 +812,10 @@ html.gsap-ready .reveal{opacity:0;transform:translateY(32px)}footer{background:v
  <div class="head reveal"><div><div class="kicker" data-en="08 / THE PEOPLE BEHIND THE PROJECT" data-id="08 / ORANG DI BALIK PROYEK">08 / THE PEOPLE BEHIND THE PROJECT</div><h2 class="title" data-en="The team." data-id="Tim kami.">The team.</h2></div>
  <p class="intro" data-en="A collaborative project built through research, data, design, and development." data-id="Proyek kolaboratif melalui riset, data, desain, dan pengembangan.">A collaborative project built through research, data, design, and development.</p></div>
  <div class="team">
- <div class="member reveal"><small>MEMBER 01</small><h3>Devina Afriza Dwi Lestari</h3><p>Project Researcher</p></div>
- <div class="member reveal"><small>MEMBER 02</small><h3>Nisrina Puteri Effendi</h3><p>Data Analyst</p></div>
- <div class="member reveal"><small>MEMBER 03</small><h3>Dwi Felisya</h3><p>Web Developer</p></div>
- <div class="member reveal"><small>MEMBER 04</small><h3>Evelyn Chiara Prasaya</h3><p>Documentation</p></div>
+ <div class="member reveal"><small>MEMBER 01</small><h3>Devina Afriza Dwi Lestari</h3><p>2602006</p></div>
+ <div class="member reveal"><small>MEMBER 02</small><h3>Dwi Felisya</h3><p>2609151</p></div>
+ <div class="member reveal"><small>MEMBER 03</small><h3>Evelyna Chiara Prasaya</h3><p>2612561</p></div>
+ <div class="member reveal"><small>MEMBER 04</small><h3>Nisrina Puteri Effendi</h3><p>2608336</p></div>
  </div>
 </div></section>
 </main>
