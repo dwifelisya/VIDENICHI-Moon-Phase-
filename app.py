@@ -363,19 +363,136 @@ html.gsap-ready .reveal{opacity:0;transform:translateY(32px)}footer{background:v
  <p id="simDate" class="intro">—</p><input type="date" id="explorerDate">
  <p id="simWhy" class="intro" style="margin-top:20px">—</p></div></div>
 </div></section>
-<section id="data"><div class="wrap">
- <div class="head reveal"><div><div class="kicker" data-en="05 / DATA ARCHIVE" data-id="05 / ARSIP DATA">05 / DATA ARCHIVE</div><h2 class="title" data-en="Numbers tell<br>a story." data-id="Angka juga<br>bercerita.">Numbers tell<br>a story.</h2></div>
- <p class="intro" data-en="Explore the measurements and patterns contained in the Excel lunar dataset." data-id="Jelajahi pengukuran dan pola yang terdapat dalam dataset Bulan Excel.">Explore the measurements and patterns contained in the Excel lunar dataset.</p></div>
- <div class="stats"><div class="stat reveal"><small data-en="OBSERVATIONS" data-id="JUMLAH PENGAMATAN">OBSERVATIONS</small><strong id="count">—</strong></div>
- <div class="stat reveal"><small data-en="AVERAGE ILLUMINATION" data-id="RATA-RATA PENCAHAYAAN">AVERAGE ILLUMINATION</small><strong id="avgI">—</strong></div>
- <div class="stat reveal"><small data-en="AVERAGE DISTANCE" data-id="RATA-RATA JARAK">AVERAGE DISTANCE</small><strong id="avgD">—</strong></div></div>
- <div class="archive"><div class="rows reveal">
- <div class="row"><small>01</small><div><h3 data-en="Observation period" data-id="Periode pengamatan">Observation period</h3><p id="period">—</p></div>↗</div>
- <div class="row"><small>02</small><div><h3 data-en="Live source" data-id="Sumber realtime">Live source</h3><p>Lunar-cycle calculation</p></div>↗</div>
- <div class="row"><small>03</small><div><h3 data-en="Archive source" data-id="Sumber arsip">Archive source</h3><p>Excel workbook · Python · Pandas</p></div>↗</div></div>
- <div class="chart reveal"><div class="kicker" data-en="ILLUMINATION OVER TIME · EXCEL ARCHIVE" data-id="PENCAHAYAAN DARI WAKTU KE WAKTU · ARSIP EXCEL">ILLUMINATION OVER TIME · EXCEL ARCHIVE</div><canvas id="chart"></canvas><p id="chartEmpty" class="note" style="color:#77727a;display:none"></p></div></div>
- <p class="note" style="color:#77727a" data-en="Current and selected-date phases are calculated from the lunar cycle. Historical measurements remain in the uploaded Excel archive." data-id="Fase tanggal saat ini dan tanggal pilihan dihitung dari siklus Bulan. Data pengukuran historis tetap disimpan dalam arsip Excel.">Current and selected-date phases are calculated from the lunar cycle. Historical measurements remain in the uploaded Excel archive.</p>
-</div></section>
+<section id="data">
+<div class="wrap">
+ <div class="head reveal">
+  <div>
+   <div class="kicker" data-en="05 / DATA ARCHIVE" data-id="05 / ARSIP DATA">05 / DATA ARCHIVE</div>
+   <h2 class="title" data-en="Numbers tell<br>a story." data-id="Angka juga<br>bercerita.">Numbers tell<br>a story.</h2>
+  </div>
+  <p class="intro" data-en="Explore the measurements, sources, and system behind the lunar archive." data-id="Jelajahi pengukuran, sumber data, dan sistem di balik arsip Bulan.">Explore the measurements, sources, and system behind the lunar archive.</p>
+ </div>
+
+ <div class="stats">
+  <div class="stat reveal"><small data-en="OBSERVATIONS" data-id="JUMLAH PENGAMATAN">OBSERVATIONS</small><strong id="count">—</strong></div>
+  <div class="stat reveal"><small data-en="AVERAGE ILLUMINATION" data-id="RATA-RATA PENCAHAYAAN">AVERAGE ILLUMINATION</small><strong id="avgI">—</strong></div>
+  <div class="stat reveal"><small data-en="AVERAGE DISTANCE" data-id="RATA-RATA JARAK">AVERAGE DISTANCE</small><strong id="avgD">—</strong></div>
+ </div>
+
+ <div class="archive">
+  <div class="rows reveal">
+   <div class="row"><small>01</small><div><h3 data-en="Observation period" data-id="Periode pengamatan">Observation period</h3><p id="period">—</p></div>↗</div>
+   <div class="row"><small>02</small><div><h3 data-en="Archive source" data-id="Sumber arsip">Archive source</h3><p>Excel Dataset · Historical Records</p></div>↗</div>
+   <div class="row"><small>03</small><div><h3 data-en="Data processing" data-id="Pengolahan data">Data processing</h3><p>Python · Pandas · Streamlit</p></div>↗</div>
+  </div>
+  <div class="chart reveal">
+   <div class="kicker" data-en="ILLUMINATION OVER TIME · EXCEL ARCHIVE" data-id="PENCAHAYAAN DARI WAKTU KE WAKTU · ARSIP EXCEL">ILLUMINATION OVER TIME · EXCEL ARCHIVE</div>
+   <canvas id="chart"></canvas>
+   <p id="chartEmpty" class="note" style="color:#77727a;display:none"></p>
+  </div>
+ </div>
+
+ <div style="margin-top:90px">
+  <div class="kicker" data-en="DATA SOURCES" data-id="SUMBER DATA">DATA SOURCES</div>
+  <h2 class="title" data-en="Where does<br>the data come from?" data-id="Dari mana<br>data diperoleh?">Where does<br>the data come from?</h2>
+  <p class="intro" data-en="Five components support the VIDENICHI lunar information system." data-id="Lima komponen mendukung sistem informasi Bulan VIDENICHI.">Five components support the VIDENICHI lunar information system.</p>
+ </div>
+
+ <style>
+ .vid-source-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:30px}
+ .vid-source-card{background:var(--paper);padding:27px;min-height:205px;transition:.3s}
+ .vid-source-card:hover{background:#e7e2eb;transform:translateY(-3px)}
+ .vid-source-card small{font:10px var(--mono);color:var(--purple);letter-spacing:1px}
+ .vid-source-card h3{font:26px var(--serif);margin:20px 0 10px}
+ .vid-source-card p{font-size:12px;line-height:1.85;color:var(--muted)}
+ .vid-source-tag{display:inline-block;margin-top:12px;padding:7px 10px;border:1px solid var(--line);font:9px var(--mono);letter-spacing:1px;color:var(--purple)}
+ .vid-workflow{margin-top:80px}
+ .vid-workflow-step{display:grid;grid-template-columns:48px 1fr;gap:15px;padding:22px 0;border-bottom:1px solid var(--line)}
+ .vid-workflow-step small{font:11px var(--mono);color:var(--purple)}
+ .vid-workflow-step h3{font:23px var(--serif);margin:0 0 7px}
+ .vid-workflow-step p{font-size:12px;line-height:1.8;color:var(--muted);margin:0}
+ .vid-note{margin-top:25px;padding:20px;border-left:2px solid var(--purple);background:#e5e1db;font-size:12px;line-height:1.9;color:#625d66}
+ @media(max-width:760px){.vid-source-grid{grid-template-columns:1fr}.vid-source-card{padding:22px}.vid-workflow-step{grid-template-columns:35px 1fr}}
+ </style>
+
+ <div class="vid-source-grid">
+  <article class="vid-source-card reveal">
+   <small>01 / ASTRONOMICAL EPHEMERIS</small>
+   <h3>NASA / JPL Horizons</h3>
+   <p data-en="Designed as the source for lunar ephemeris data, including the Moon's astronomical position, distance from Earth, and illumination information." data-id="Direncanakan sebagai sumber data ephemeris Bulan, termasuk posisi astronomis, jarak Bulan dari Bumi, dan informasi iluminasi.">Designed as the source for lunar ephemeris data, including the Moon's astronomical position, distance from Earth, and illumination information.</p>
+   <span class="vid-source-tag">PLANNED API SOURCE</span>
+  </article>
+
+  <article class="vid-source-card reveal">
+   <small>02 / LUNAR PHASE EVENTS</small>
+   <h3>USNO</h3>
+   <p data-en="Provides the event times of the four primary lunar phases: New Moon, First Quarter, Full Moon, and Last Quarter." data-id="Menyediakan waktu terjadinya empat fase utama Bulan: Bulan Baru, Perbani Awal, Purnama, dan Perbani Akhir.">Provides the event times of the four primary lunar phases: New Moon, First Quarter, Full Moon, and Last Quarter.</p>
+   <span class="vid-source-tag">PLANNED API SOURCE</span>
+  </article>
+
+  <article class="vid-source-card reveal">
+   <small>03 / TIME REFERENCE</small>
+   <h3>Device Time</h3>
+   <p data-en="Uses the date and time from the visitor's device as the default reference for the lunar observation." data-id="Menggunakan tanggal dan waktu perangkat pengunjung sebagai acuan awal pengamatan Bulan.">Uses the date and time from the visitor's device as the default reference for the lunar observation.</p>
+   <div id="deviceClock" style="font:22px var(--serif);margin-top:15px">—</div>
+   <span class="vid-source-tag">LOCAL DEVICE TIME</span>
+  </article>
+
+  <article class="vid-source-card reveal">
+   <small>04 / HISTORICAL RECORDS</small>
+   <h3>Excel Dataset</h3>
+   <p data-en="Stores historical lunar observations. Python and Pandas read and organize available dates, phase labels, illumination, and distance values." data-id="Menyimpan data pengamatan historis Bulan. Python dan Pandas membaca serta mengolah tanggal, nama fase, iluminasi, dan jarak yang tersedia.">Stores historical lunar observations. Python and Pandas read and organize available dates, phase labels, illumination, and distance values.</p>
+   <span class="vid-source-tag">HISTORICAL DATA</span>
+  </article>
+
+  <article class="vid-source-card reveal">
+   <small>05 / INTERACTIVE INTERFACE</small>
+   <h3>JavaScript</h3>
+   <p data-en="Handles interactive date and time selection, updates lunar visuals, and refreshes the displayed information when the selected time changes." data-id="Mengatur pemilihan tanggal dan waktu, memperbarui visual Bulan, serta memperbarui informasi ketika waktu pilihan berubah.">Handles interactive date and time selection, updates lunar visuals, and refreshes the displayed information when the selected time changes.</p>
+   <span class="vid-source-tag">INTERACTIVE SYSTEM</span>
+  </article>
+ </div>
+
+ <div class="vid-workflow">
+  <div class="kicker" data-en="SYSTEM WORKFLOW" data-id="ALUR KERJA SISTEM">SYSTEM WORKFLOW</div>
+  <h2 class="title" data-en="From time<br>to lunar insight." data-id="Dari waktu<br>menjadi informasi Bulan.">From time<br>to lunar insight.</h2>
+
+  <div class="vid-workflow-step reveal">
+   <small>01</small><div><h3 data-en="Time Input" data-id="Masukan Waktu">Time Input</h3><p data-en="The system reads the current date and time from the visitor's device, or accepts a date and time selected by the visitor." data-id="Sistem membaca tanggal dan waktu perangkat pengunjung atau menerima tanggal dan waktu yang dipilih pengunjung.">The system reads the current date and time from the visitor's device, or accepts a date and time selected by the visitor.</p></div>
+  </div>
+  <div class="vid-workflow-step reveal">
+   <small>02</small><div><h3 data-en="Astronomical Data Retrieval" data-id="Pengambilan Data Astronomi">Astronomical Data Retrieval</h3><p data-en="NASA/JPL is planned for ephemeris information, while USNO is planned for the occurrence times of primary lunar phases." data-id="NASA/JPL direncanakan untuk informasi ephemeris, sedangkan USNO untuk waktu terjadinya fase utama Bulan.">NASA/JPL is planned for ephemeris information, while USNO is planned for the occurrence times of primary lunar phases.</p></div>
+  </div>
+  <div class="vid-workflow-step reveal">
+   <small>03</small><div><h3 data-en="Data Processing" data-id="Pengolahan Data">Data Processing</h3><p data-en="Astronomical information is processed to determine the Moon's phase and related parameters for the selected time." data-id="Informasi astronomi diolah untuk menentukan fase Bulan dan parameter terkait pada waktu yang dipilih.">Astronomical information is processed to determine the Moon's phase and related parameters for the selected time.</p></div>
+  </div>
+  <div class="vid-workflow-step reveal">
+   <small>04</small><div><h3 data-en="Historical Comparison" data-id="Perbandingan Data Historis">Historical Comparison</h3><p data-en="The Excel workbook is read as a historical archive and used to explore the available observation records." data-id="Workbook Excel dibaca sebagai arsip historis dan digunakan untuk menjelajahi catatan pengamatan yang tersedia.">The Excel workbook is read as a historical archive and used to explore the available observation records.</p></div>
+  </div>
+  <div class="vid-workflow-step reveal">
+   <small>05</small><div><h3 data-en="Interactive Visualization" data-id="Visualisasi Interaktif">Interactive Visualization</h3><p data-en="JavaScript updates the Moon visualization and related information when the selected date or time changes." data-id="JavaScript memperbarui visualisasi Bulan dan informasi terkait ketika tanggal atau waktu pilihan berubah.">JavaScript updates the Moon visualization and related information when the selected date or time changes.</p></div>
+  </div>
+ </div>
+
+ <p class="vid-note" data-en="Implementation status: the current website uses the Excel dataset and local lunar-cycle calculations with JavaScript. NASA/JPL Horizons and USNO are presented as planned sources. Their API connections must be implemented before the website can claim to retrieve live data from those services." data-id="Status implementasi: website saat ini menggunakan dataset Excel dan perhitungan siklus Bulan lokal dengan JavaScript. NASA/JPL Horizons dan USNO ditampilkan sebagai sumber yang direncanakan. Koneksi API keduanya harus dibuat sebelum website dapat menyatakan mengambil data realtime dari layanan tersebut.">Implementation status: the current website uses the Excel dataset and local lunar-cycle calculations with JavaScript. NASA/JPL Horizons and USNO are presented as planned sources. Their API connections must be implemented before the website can claim to retrieve live data from those services.</p>
+
+ <p class="note" style="color:#77727a" data-en="Historical measurements are taken from the uploaded Excel workbook. The planned API sources are not yet connected." data-id="Pengukuran historis diambil dari workbook Excel yang diunggah. Sumber API yang direncanakan belum terhubung.">Historical measurements are taken from the uploaded Excel workbook. The planned API sources are not yet connected.</p>
+</div>
+</section>
+
+<script>
+(function(){
+ const clock = document.getElementById('deviceClock');
+ function updateDeviceClock(){
+  if(clock) clock.textContent = new Date().toLocaleString(undefined,{
+   weekday:'short',day:'2-digit',month:'short',year:'numeric',
+   hour:'2-digit',minute:'2-digit',second:'2-digit'
+  });
+ }
+ updateDeviceClock();
+ setInterval(updateDeviceClock,1000);
+})();
+</script>
 <section id="science"><div class="wrap">
  <div class="head reveal"><div><div class="kicker" data-en="06 / ASTRONOMY NOTES" data-id="06 / CATATAN ASTRONOMI">06 / ASTRONOMY NOTES</div><h2 class="title" data-en="The science<br>behind the light." data-id="Ilmu di balik<br>cahaya Bulan.">The science<br>behind the light.</h2></div>
  <p class="intro" data-en="A few essential ideas help explain the Moon's changing appearance." data-id="Beberapa konsep dasar membantu menjelaskan perubahan penampakan Bulan.">A few essential ideas help explain the Moon's changing appearance.</p></div>
