@@ -4,7 +4,7 @@ import numpy as np
 import calendar
 from pathlib import Path
 from datetime import date
-
+import streamlit.components.v1 as components
 # ==========================================
 # PAGE CONFIGURATION
 # ==========================================
@@ -782,3 +782,35 @@ elif page == "OUR TEAM":
 # ==========================================
 
 show_footer()
+components.html("""
+<script>
+  const parentDoc = window.parent.document;
+  const parentWin = window.parent;
+
+  if (!parentWin.lenisInitialized) {
+    parentWin.lenisInitialized = true;
+    const script = parentDoc.createElement('script');
+    script.src = 'https://unpkg.com';
+    script.onload = () => {
+      const wrapper = parentDoc.querySelector('[data-testid="stAppViewContainer"]') || parentDoc.querySelector('section.stAppViewMain');
+      const content = wrapper ? wrapper.firstElementChild : null;
+
+      if (wrapper && content) {
+        const lenis = new parentWin.Lenis({
+          wrapper: wrapper,
+          content: content,
+          duration: 1.2,
+          smoothWheel: true
+        });
+
+        function raf(time) {
+          lenis.raf(time);
+          parentWin.requestAnimationFrame(raf);
+        }
+        parentWin.requestAnimationFrame(raf);
+      }
+    };
+    parentDoc.head.appendChild(script);
+  }
+</script>
+""", height=0)
