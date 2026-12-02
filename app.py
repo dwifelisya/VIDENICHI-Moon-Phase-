@@ -239,7 +239,32 @@ section{padding:110px 0}.head{display:flex;justify-content:space-between;align-i
  radial-gradient(ellipse at 50% 50%,transparent 55%,#08070d 100%)}
 .live-status{font:10px var(--mono);letter-spacing:1.5px;color:#c7bdcf}.live-status:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#8fc69b;margin-right:8px;box-shadow:0 0 10px #8fc69b}
 .live-phase{font:clamp(30px,4vw,48px) var(--serif);margin:10px 0}.live-time{font:10px var(--mono);color:#bcb3c7}
-.live-metrics{display:flex;gap:30px;flex-wrap:wrap;margin-top:18px}.live-metrics span{display:block;font:9px var(--mono);color:#bcb3c7;letter-spacing:1px}.live-metrics strong{display:block;font:23px var(--serif);margin-top:6px}
+ .live-metrics{display:flex;gap:30px;flex-wrap:wrap;margin-top:18px}.live-metrics span{display:block;font:9px var(--mono);color:#bcb3c7;letter-spacing:1px}.live-metrics strong{display:block;font:23px var(--serif);margin-top:6px}
+.calendar-feature{display:grid;grid-template-columns:220px 1fr;gap:34px;align-items:center;padding-bottom:30px;border-bottom:1px solid #ffffff44}
+.calendar-feature .live-orb{width:205px;margin:auto}
+.calendar-eyebrow{font:10px var(--mono);letter-spacing:1.7px;color:#c7bdcf}
+.calendar-title{font:clamp(34px,5vw,58px)/1.05 var(--serif);margin:12px 0 8px}
+.calendar-description{max-width:650px;color:#d1cbd7;font-size:13px;line-height:1.85}
+.calendar-controls{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:end;margin:25px 0 18px}
+.calendar-controls label{display:block;font:9px var(--mono);letter-spacing:1.4px;color:#c7bdcf;margin-bottom:9px}
+.calendar-controls input[type=datetime-local]{width:100%;background:#211e29;color:#fff;border:1px solid #ffffff55;padding:12px;font:12px var(--mono);color-scheme:dark}
+.calendar-controls button{height:42px}
+.time-control{padding:16px 0 23px;border-bottom:1px solid #ffffff33}
+.time-control-top{display:flex;justify-content:space-between;gap:12px;font:10px var(--mono);letter-spacing:1px;color:#c7bdcf}
+.time-control input{width:100%;margin-top:14px;accent-color:#bba7d4}
+.time-ticks{display:flex;justify-content:space-between;font:9px var(--mono);color:#92899c}
+.calendar-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#ffffff33;border:1px solid #ffffff33;margin-top:24px}
+.calendar-metric{background:#211e29;padding:17px 18px;min-height:104px}
+.calendar-metric span{display:block;font:9px var(--mono);letter-spacing:1.2px;color:#bcb3c7}
+.calendar-metric strong{display:block;font:clamp(20px,2.8vw,29px) var(--serif);margin-top:10px;color:#fff}
+.calendar-metric small{display:block;font:10px var(--sans);color:#aaa2b3;margin-top:4px}
+.next-events{margin-top:27px}
+.next-events-heading{font:10px var(--mono);letter-spacing:1.5px;color:#c7bdcf;margin-bottom:12px}
+.next-event{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;padding:13px 0;border-top:1px solid #ffffff2b}
+.next-event .event-index{font:10px var(--mono);color:#a995c2}
+.next-event strong{display:block;font:18px var(--serif);font-weight:400}
+.next-event small{display:block;font:10px var(--mono);color:#aaa2b3;margin-top:4px}
+.next-event time{font:10px var(--mono);color:#d2c9dc;text-align:right}
 .sim{display:grid;grid-template-columns:1fr 1fr;gap:5vw;align-items:center}.sim-stage{height:390px;background:radial-gradient(ellipse,#393244,#17151d 70%);display:grid;place-items:center}
 .sim-moon{width:220px;height:220px}
 .sim input[type=range]{width:100%;accent-color:var(--purple)}
@@ -252,8 +277,8 @@ section{padding:110px 0}.head{display:flex;justify-content:space-between;align-i
 .reveal{opacity:1;visibility:visible;transform:none}
 html.gsap-ready .reveal{opacity:0;transform:translateY(32px)}footer{background:var(--dark);color:white;padding:55px 5%}.foot{width:min(1160px,100%);margin:auto;display:flex;justify-content:space-between;align-items:end;gap:25px}
 .foot-title{font:clamp(35px,6vw,72px)/.95 var(--serif)}.foot small{font:9px var(--mono);line-height:2;color:#bcb3c7}.note{font-size:11px;line-height:1.7;color:#bcb3c7;margin-top:20px}.empty{font-size:13px;line-height:1.8;color:#d8cfdf}
-@media(max-width:760px){nav{flex-wrap:wrap}.links{order:3;width:100%;overflow-x:auto;padding-top:13px}.hero{padding-top:60px}.hero-grid,.two,.sim,.archive{grid-template-columns:1fr}.hero-art{min-height:320px}.head{display:block}.intro{margin-top:15px}.phase-grid{grid-template-columns:repeat(2,1fr)}.result{grid-template-columns:1fr}.team{grid-template-columns:repeat(2,1fr)}section{padding:80px 0}.foot{display:block}.foot small{display:block;margin-top:25px}.live-card{grid-template-columns:120px 1fr;gap:18px}.live-orb{width:115px}}
-@media(max-width:420px){.hero h1{font-size:57px}.phase{padding:15px}.phase h3{font-size:19px}.stats{grid-template-columns:1fr}.live-card{grid-template-columns:1fr}.live-orb{width:135px}}
+@media(max-width:760px){.calendar-feature{grid-template-columns:1fr;text-align:center}.calendar-feature .live-orb{width:170px}.calendar-controls{grid-template-columns:1fr}.calendar-metrics{grid-template-columns:1fr 1fr}.next-event{grid-template-columns:22px 1fr}.next-event time{grid-column:2;text-align:left}nav{flex-wrap:wrap}.links{order:3;width:100%;overflow-x:auto;padding-top:13px}.hero{padding-top:60px}.hero-grid,.two,.sim,.archive{grid-template-columns:1fr}.hero-art{min-height:320px}.head{display:block}.intro{margin-top:15px}.phase-grid{grid-template-columns:repeat(2,1fr)}.result{grid-template-columns:1fr}.team{grid-template-columns:repeat(2,1fr)}section{padding:80px 0}.foot{display:block}.foot small{display:block;margin-top:25px}.live-card{grid-template-columns:120px 1fr;gap:18px}.live-orb{width:115px}}
+@media(max-width:420px){.calendar-metrics{grid-template-columns:1fr}.hero h1{font-size:57px}.phase{padding:15px}.phase h3{font-size:19px}.stats{grid-template-columns:1fr}.live-card{grid-template-columns:1fr}.live-orb{width:135px}}
 </style>
 </head>
 <body>
@@ -303,18 +328,31 @@ html.gsap-ready .reveal{opacity:0;transform:translateY(32px)}footer{background:v
  <div class="head reveal"><div><div class="kicker" data-en="03 / LUNAR CALENDAR" data-id="03 / KALENDER BULAN">03 / LUNAR CALENDAR</div><h2 class="title" data-en="The Moon,<br>day by day." data-id="Bulan,<br>hari demi hari.">The Moon,<br>day by day.</h2></div>
  <p class="intro" data-en="See the current Moon phase and why it looks that way, then browse dates in your Excel archive." data-id="Lihat fase Bulan saat ini beserta alasannya, lalu telusuri tanggal dalam arsip Excel.">See the current Moon phase and why it looks that way, then browse dates in your Excel archive.</p></div>
  <div class="panel reveal">
-  <div class="live-card">
-   <div><div class="live-orb" id="liveOrb"></div><div id="liveOrbLabel" class="live-time" style="text-align:center;margin-top:12px">Moon phase</div></div>
+  <div class="calendar-feature">
+   <div><div class="live-orb" id="liveOrb"></div><div id="liveOrbLabel" class="live-time" style="text-align:center;margin-top:13px">Moon phase</div></div>
    <div>
-    <div class="live-status" id="liveStatus">LIVE · CURRENT DATE &amp; TIME</div>
-    <div class="live-phase" id="livePhase">Loading today's Moon…</div>
+    <div class="calendar-eyebrow" id="liveStatus">THE MOON RIGHT NOW · LOCAL TIME</div>
+    <h3 class="calendar-title" id="livePhase">Loading Moon phase…</h3>
     <div class="live-time" id="liveTime">—</div>
-    <p id="liveWhy" class="intro" style="max-width:650px;margin-top:18px" data-en="The Moon's phase depends on how much of its sunlit half is visible from Earth." data-id="Fase Bulan ditentukan oleh seberapa banyak bagian Bulan yang terkena cahaya Matahari terlihat dari Bumi.">The Moon's phase depends on how much of its sunlit half is visible from Earth.</p>
+    <p id="liveWhy" class="calendar-description">The Moon's appearance changes as it orbits Earth and we see different portions of its sunlit side.</p>
    </div>
   </div>
-  <div class="kicker" style="color:#c7bdcf" data-en="CHOOSE ANY DATE" data-id="PILIH TANGGAL APA PUN">CHOOSE ANY DATE</div>
-  <div style="display:flex;gap:12px;flex-wrap:wrap;margin:22px 0"><input type="date" id="date"><button class="lang" id="latest" data-en="TODAY" data-id="HARI INI">TODAY</button></div>
-  <div id="calout"></div><p class="note" id="calnote"></p>
+  <div class="calendar-controls">
+   <div><label for="date" data-en="DATE &amp; TIME" data-id="TANGGAL &amp; WAKTU">DATE &amp; TIME</label><input type="datetime-local" id="date"></div>
+   <button class="lang" id="latest" data-en="BACK TO NOW" data-id="KEMBALI KE SEKARANG">BACK TO NOW</button>
+  </div>
+  <div class="time-control">
+   <div class="time-control-top"><span data-en="EXPLORE TIME" data-id="JELAJAHI WAKTU">EXPLORE TIME</span><strong id="timeLabel">—</strong></div>
+   <input type="range" id="timeSlider" min="0" max="1439" step="10" value="720" aria-label="Explore time of day">
+   <div class="time-ticks"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:59</span></div>
+  </div>
+  <div class="calendar-metrics">
+   <div class="calendar-metric"><span data-en="ILLUMINATED" data-id="BAGIAN TERANG">ILLUMINATED</span><strong id="calIllum">—</strong><small data-en="of the visible lunar disk" data-id="dari piringan Bulan yang terlihat">of the visible lunar disk</small></div>
+   <div class="calendar-metric"><span data-en="MOON AGE" data-id="UMUR BULAN">MOON AGE</span><strong id="calAge">—</strong><small data-en="since the last New Moon" data-id="sejak Bulan Baru terakhir">since the last New Moon</small></div>
+   <div class="calendar-metric"><span data-en="MOON DISTANCE" data-id="JARAK BULAN">MOON DISTANCE</span><strong id="calDistance">—</strong><small data-en="approx. distance from Earth" data-id="perkiraan jarak dari Bumi">approx. distance from Earth</small></div>
+  </div>
+  <div class="next-events"><div class="next-events-heading" data-en="UPCOMING LUNAR PHASES" data-id="FASE BULAN BERIKUTNYA">UPCOMING LUNAR PHASES</div><div id="nextEvents"></div></div>
+  <p class="note" id="calnote">Calculated from astronomical lunar-cycle data. Times follow your device's local time.</p>
  </div>
 </div></section>
 <section id="simulator"><div class="wrap">
@@ -413,8 +451,6 @@ const SYNODIC_MONTH = 29.530588853;
 const NEW_MOON_REFERENCE = Date.UTC(2000, 0, 6, 18, 14, 0);
 function calculateMoonState(dateValue) {
  const date = dateValue instanceof Date ? dateValue : new Date(dateValue);
- // SunCalc menghitung iluminasi dan posisi fase berdasarkan tanggal/waktu pilihan.
- // Rumus siklus sinodis menjadi fallback jika CDN tidak dapat dimuat.
  if (window.SunCalc && typeof SunCalc.getMoonIllumination === 'function') {
   const result = SunCalc.getMoonIllumination(date);
   const p = result.phase;
@@ -427,7 +463,9 @@ function calculateMoonState(dateValue) {
   else if (p < 0.72) phase = 'Waning Gibbous';
   else if (p < 0.78) phase = 'Last Quarter';
   else phase = 'Waning Crescent';
-  return {phase, illumination: result.fraction * 100, waxing: p < 0.5, age: p * SYNODIC_MONTH};
+  const position = SunCalc.getMoonPosition(date, 0, 0);
+  return {phase, illumination: result.fraction * 100, waxing: p < 0.5,
+    age: p * SYNODIC_MONTH, distance: position.distance, phaseFraction: p};
  }
  const age = ((date.getTime() - NEW_MOON_REFERENCE) / 86400000 % SYNODIC_MONTH + SYNODIC_MONTH) % SYNODIC_MONTH;
  const illumination = (1 - Math.cos(2 * Math.PI * age / SYNODIC_MONTH)) * 50;
@@ -441,7 +479,51 @@ function calculateMoonState(dateValue) {
  else if (age < 20.296) phase = 'Waning Gibbous';
  else if (age < 23.987) phase = 'Last Quarter';
  else phase = 'Waning Crescent';
- return {phase, illumination, waxing, age};
+ // Fallback orbital estimate keeps distance available if the astronomy library is offline.
+ const anomalisticDays = 27.55455;
+ const anomaly = 2 * Math.PI * ((date.getTime()/86400000 + 0.5) % anomalisticDays) / anomalisticDays;
+ const distance = 384400 * (1 - 0.0549 * Math.cos(anomaly));
+ return {phase, illumination, waxing, age, distance, phaseFraction: age / SYNODIC_MONTH};
+}
+function localInputValue(date) {
+ const pad = n => String(n).padStart(2,'0');
+ return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+function formatDistance(km) {
+ return Number.isFinite(km) ? Math.round(km).toLocaleString(lang === 'id' ? 'id-ID' : 'en-US') + ' km' : '—';
+}
+function nextPhaseEvents(startDate) {
+ const targets = [
+  {phase:'New Moon', target:0}, {phase:'First Quarter', target:0.25},
+  {phase:'Full Moon', target:0.5}, {phase:'Last Quarter', target:0.75}
+ ];
+ const phaseAt = t => {
+  if (window.SunCalc && SunCalc.getMoonIllumination) return SunCalc.getMoonIllumination(new Date(t)).phase;
+  return (((t - NEW_MOON_REFERENCE) / 86400000 / SYNODIC_MONTH) % 1 + 1) % 1;
+ };
+ function findCrossing(target) {
+  let left = startDate.getTime();
+  let pLeft = phaseAt(left);
+  const step = 6 * 3600000;
+  for (let right = left + step; right <= left + 36*86400000; right += step) {
+   const pRight = phaseAt(right);
+   const advance = (pRight - pLeft + 1) % 1;
+   const wanted = (target - pLeft + 1) % 1;
+   if (advance > 0 && wanted > 0.000001 && wanted <= advance + 0.000001) {
+    let lo = left, hi = right;
+    for (let i=0;i<32;i++) {
+     const mid = (lo+hi)/2;
+     const moved = (phaseAt(mid) - pLeft + 1) % 1;
+     if (moved < wanted) lo = mid; else hi = mid;
+    }
+    return new Date((lo+hi)/2);
+   }
+   left = right; pLeft = pRight;
+  }
+  return null;
+ }
+ return targets.map(item => ({...item, date:findCrossing(item.target)}))
+  .filter(item => item.date).sort((a,b)=>a.date-b.date);
 }
 function setMoonVisual(element, illumination, phase) {
  if (!element) return;
@@ -457,17 +539,38 @@ function formatDate(date) {
  const y = date.getFullYear(), m = String(date.getMonth()+1).padStart(2,'0'), d = String(date.getDate()).padStart(2,'0');
  return `${y}-${m}-${d}`;
 }
-function updateLive() {
- const now = new Date();
- const state = calculateMoonState(now);
- document.getElementById('liveStatus').textContent = lang === 'id' ? 'FASE BULAN · DIPERBARUI OTOMATIS' : 'MOON PHASE · AUTO-UPDATED';
+function renderCalendar(date, isCurrent) {
+ const state = calculateMoonState(date);
+ document.getElementById('liveStatus').textContent = isCurrent
+  ? (lang === 'id' ? 'FASE BULAN SAAT INI · WAKTU LOKAL' : 'THE MOON RIGHT NOW · LOCAL TIME')
+  : (lang === 'id' ? 'FASE BULAN PADA WAKTU PILIHAN' : 'MOON PHASE AT SELECTED TIME');
  document.getElementById('livePhase').textContent = phaseName(state.phase);
  document.getElementById('liveOrbLabel').textContent = phaseName(state.phase);
- document.getElementById('liveTime').textContent = (lang === 'id' ? 'WAKTU PERANGKAT · ' : 'YOUR LOCAL TIME · ') + now.toLocaleString(lang === 'id' ? 'id-ID' : 'en-US');
+ document.getElementById('liveTime').textContent = date.toLocaleString(lang === 'id' ? 'id-ID' : 'en-US', {weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
  document.getElementById('liveWhy').textContent = phaseExplanation(state.phase);
  setMoonVisual(document.getElementById('liveOrb'), state.illumination, state.phase);
- setMoonVisual(document.getElementById('heroMoon'), state.illumination, state.phase);
- document.querySelectorAll('#about .moon').forEach(el => setMoonVisual(el, state.illumination, state.phase));
+ document.getElementById('calIllum').textContent = `${state.illumination.toFixed(1)}%`;
+ document.getElementById('calAge').textContent = `${state.age.toFixed(1)} ${lang === 'id' ? 'hari' : 'days'}`;
+ document.getElementById('calDistance').textContent = formatDistance(state.distance);
+ const events = nextPhaseEvents(date);
+ document.getElementById('nextEvents').innerHTML = events.map((event,index)=>
+  `<div class="next-event"><span class="event-index">0${index+1}</span><div><strong>${phaseName(event.phase)}</strong><small>${event.date.toLocaleDateString(lang==='id'?'id-ID':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</small></div><time>${event.date.toLocaleTimeString(lang==='id'?'id-ID':'en-US',{hour:'2-digit',minute:'2-digit'})}</time></div>`
+ ).join('');
+ document.getElementById('calnote').textContent = lang === 'id'
+  ? 'Iluminasi, umur, dan jarak Bulan dihitung untuk waktu yang dipilih. Jarak merupakan perkiraan geosentris; waktu mengikuti zona waktu perangkat.'
+  : 'Illumination, age, and lunar distance are calculated for the selected time. Distance is an approximate geocentric value; times follow your device timezone.';
+}
+function updateLive() {
+ const now = new Date();
+ setMoonVisual(document.getElementById('heroMoon'), calculateMoonState(now).illumination, calculateMoonState(now).phase);
+ document.querySelectorAll('#about .moon').forEach(el => { const state=calculateMoonState(now); setMoonVisual(el,state.illumination,state.phase); });
+ const input = document.getElementById('date');
+ if (input && (!input.value || Math.abs(new Date(input.value).getTime() - now.getTime()) < 65000)) {
+  input.value = localInputValue(now);
+  document.getElementById('timeSlider').value = now.getHours()*60+now.getMinutes();
+  document.getElementById('timeLabel').textContent = now.toLocaleTimeString(lang==='id'?'id-ID':'en-US',{hour:'2-digit',minute:'2-digit'});
+  renderCalendar(now, true);
+ }
 }
 function setLanguage(next) {
  lang = next;
@@ -478,25 +581,26 @@ function setLanguage(next) {
 document.getElementById('lang').addEventListener('click', () => setLanguage(lang === 'en' ? 'id' : 'en'));
 
 const dateInput = document.getElementById('date');
+const timeSlider = document.getElementById('timeSlider');
 const today = new Date();
-dateInput.value = formatDate(today);
+dateInput.value = localInputValue(today);
+timeSlider.value = today.getHours()*60+today.getMinutes();
 function updateCalendar() {
- const selected = dateInput.value ? new Date(dateInput.value + 'T12:00:00') : new Date();
- const state = calculateMoonState(selected);
- const output = document.getElementById('calout');
- const note = document.getElementById('calnote');
- output.innerHTML = `<div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:22px">
- <div class="live-orb" id="calendarMoon" style="width:125px;flex:0 0 125px"></div>
- <div><div class="kicker">${lang === 'id' ? 'FASE BULAN PADA TANGGAL PILIHAN' : 'MOON PHASE ON SELECTED DATE'}</div>
- <h2 style="font:clamp(30px,5vw,52px) var(--serif);margin:10px 0">${phaseName(state.phase)}</h2>
- <p class="intro" style="margin:0">${selected.toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</p></div></div>
- <p class="intro" style="margin-top:22px">${phaseExplanation(state.phase)}</p>`;
- setMoonVisual(document.getElementById('calendarMoon'), state.illumination, state.phase);
- note.textContent = lang === 'id' ? 'Fase dan visual Bulan dihitung otomatis dari tanggal yang dipilih.' : 'The Moon phase and visual are calculated automatically from the selected date.';
+ const selected = dateInput.value ? new Date(dateInput.value) : new Date();
+ const mins = selected.getHours()*60+selected.getMinutes();
+ timeSlider.value = mins;
+ document.getElementById('timeLabel').textContent = selected.toLocaleTimeString(lang==='id'?'id-ID':'en-US',{hour:'2-digit',minute:'2-digit'});
+ renderCalendar(selected, Math.abs(selected.getTime()-Date.now()) < 65000);
 }
 dateInput.addEventListener('change', updateCalendar);
+timeSlider.addEventListener('input', () => {
+ const selected = dateInput.value ? new Date(dateInput.value) : new Date();
+ selected.setHours(Math.floor(Number(timeSlider.value)/60), Number(timeSlider.value)%60, 0, 0);
+ dateInput.value = localInputValue(selected);
+ updateCalendar();
+});
 document.getElementById('latest').addEventListener('click', () => {
- dateInput.value = formatDate(new Date()); updateCalendar();
+ const now = new Date(); dateInput.value = localInputValue(now); updateCalendar();
 });
 
 const explorerDate = document.getElementById('explorerDate');
