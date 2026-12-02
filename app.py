@@ -787,30 +787,59 @@ components.html("""
   const parentDoc = window.parent.document;
   const parentWin = window.parent;
 
-  if (!parentWin.lenisInitialized) {
-    parentWin.lenisInitialized = true;
-    const script = parentDoc.createElement('script');
-    script.src = 'https://unpkg.com';
-    script.onload = () => {
-      const wrapper = parentDoc.querySelector('[data-testid="stAppViewContainer"]') || parentDoc.querySelector('section.stAppViewMain');
-      const content = wrapper ? wrapper.firstElementChild : null;
+  if (!parentWin.lenisActive) {
+    parentWin.lenisActive = true;
+
+    const style = parentDoc.createElement('style');
+    style.innerHTML = `
+      [data-testid="stMain"].lenis { height: auto; }
+      .lenis.lenis-smooth { scroll-behavior: auto !important; }
+      .lenis.lenis-stopped { overflow: hidden; }
+    `;
+    parentDoc.head.appendChild(style);
+
+    const loadScript = (src) => new Promise((resolve) => {
+      const s = parentDoc.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      parentDoc.head.appendChild(s);
+    });
+
+    (async () => {
+      await loadScript('https://jsdelivr.net');
+      await loadScript('https://jsdelivr.net');
+      await loadScript('https://unpkg.com');
+
+      parentWin.gsap.registerPlugin(parentWin.ScrollTrigger);
+
+      const allEls = [
+        parentDoc.querySelector('[data-testid="stMain"]'),
+        parentDoc.querySelector('[data-testid="stAppViewContainer"]'),
+        parentDoc.querySelector('section.main'),
+        parentDoc.documentElement
+      ].filter(Boolean);
+
+      const wrapper = allEls.find(el => el.scrollHeight > el.clientHeight + 5) || allEls[0];
+      const content = wrapper === parentDoc.documentElement ? parentDoc.body : wrapper.firstElementChild;
 
       if (wrapper && content) {
         const lenis = new parentWin.Lenis({
           wrapper: wrapper,
           content: content,
-          duration: 1.2,
-          smoothWheel: true
+          duration: 1.4,
+          smoothWheel: true,
+          wheelMultiplier: 1.0
         });
 
-        function raf(time) {
-          lenis.raf(time);
-          parentWin.requestAnimationFrame(raf);
-        }
-        parentWin.requestAnimationFrame(raf);
+        lenis.on('scroll', parentWin.ScrollTrigger.update);
+        parentWin.gsap.ticker.add((time) => lenis.raf(time * 1000));
+        parentWin.gsap.ticker.lagSmoothing(0);
+
+        console.log('✅ LENIS ACTIVE ON:', wrapper.getAttribute('data-testid') || wrapper.tagName);
+      } else {
+        console.log('⚠️ No scrollable container found yet');
       }
-    };
-    parentDoc.head.appendChild(script);
+    })();
   }
 </script>
-""", height=0)
+""", height=0, width=0)
