@@ -326,13 +326,19 @@ html.gsap-ready .reveal{opacity:0;transform:translateY(32px)}footer{background:v
  <!-- LUNAR ILLUMINATION EXPLANATION -->
 <div class="lunar-illumination">
 
-    <div class="kicker">LUNAR SCIENCE</div>
+    <div class="kicker"
+         data-en="LUNAR SCIENCE"
+         data-id="SAINS BULAN">LUNAR SCIENCE</div>
 
-    <h2 class="title">
+    <h2 class="title"
+        data-en="Understanding Moon<br>Illumination."
+        data-id="Memahami Iluminasi<br>Bulan.">
         Understanding Moon<br>Illumination.
     </h2>
 
-    <p class="intro">
+    <p class="intro"
+       data-en="The Moon's appearance changes throughout its lunar cycle. Its illumination represents the percentage of the lunar surface visible from Earth that is illuminated by sunlight."
+       data-id="Penampakan Bulan berubah sepanjang siklusnya. Iluminasi menunjukkan persentase permukaan Bulan yang terlihat dari Bumi dan terkena cahaya Matahari.">
         The Moon's appearance changes throughout its lunar cycle.
         Its illumination represents the percentage of the lunar surface
         visible from Earth that is illuminated by sunlight.
@@ -342,97 +348,205 @@ html.gsap-ready .reveal{opacity:0;transform:translateY(32px)}footer{background:v
 
         <div class="illumination-card">
             <span class="illumination-number">01</span>
-            <h3>New Moon</h3>
+            <h3 data-en="New Moon" data-id="Bulan Baru">New Moon</h3>
             <div class="illumination-value">~0%</div>
-            <p>
+            <p
+               data-en="The Moon is positioned between Earth and the Sun. Its illuminated side faces away from Earth, making it nearly invisible in the night sky."
+               data-id="Bulan berada di antara Bumi dan Matahari. Sisi Bulan yang terkena cahaya menghadap menjauhi Bumi sehingga hampir tidak terlihat di langit malam.">
                 The Moon is positioned between Earth and the Sun.
                 Its illuminated side faces away from Earth, making it
                 nearly invisible in the night sky.
             </p>
-            <span class="illumination-status">MINIMUM ILLUMINATION</span>
+            <span class="illumination-status"
+                  data-en="MINIMUM ILLUMINATION"
+                  data-id="ILUMINASI MINIMUM">MINIMUM ILLUMINATION</span>
         </div>
 
         <div class="illumination-card">
             <span class="illumination-number">02</span>
-            <h3>Waxing Crescent</h3>
+            <h3 data-en="Waxing Crescent" data-id="Sabit Muda">Waxing Crescent</h3>
             <div class="illumination-value">0–50%</div>
-            <p>
+            <p
+               data-en="A small crescent becomes visible as the illuminated portion gradually increases."
+               data-id="Bentuk sabit mulai terlihat ketika bagian Bulan yang terkena cahaya secara bertahap semakin luas.">
                 A small crescent becomes visible as the illuminated
                 portion gradually increases.
             </p>
-            <span class="illumination-status">ILLUMINATION INCREASING</span>
+            <span class="illumination-status"
+                  data-en="ILLUMINATION INCREASING"
+                  data-id="ILUMINASI MENINGKAT">ILLUMINATION INCREASING</span>
         </div>
 
         <div class="illumination-card">
             <span class="illumination-number">03</span>
-            <h3>First Quarter</h3>
+            <h3 data-en="First Quarter" data-id="Perbani Awal">First Quarter</h3>
             <div class="illumination-value">~50%</div>
-            <p>
+            <p
+               data-en="Approximately half of the Moon's visible disk is illuminated by sunlight."
+               data-id="Sekitar setengah bagian permukaan Bulan yang terlihat dari Bumi diterangi oleh cahaya Matahari.">
                 Approximately half of the Moon's visible disk is
                 illuminated by sunlight.
             </p>
-            <span class="illumination-status">HALF ILLUMINATED</span>
+            <span class="illumination-status"
+                  data-en="HALF ILLUMINATED"
+                  data-id="SETENGAH TERANG">HALF ILLUMINATED</span>
         </div>
 
         <div class="illumination-card">
             <span class="illumination-number">04</span>
-            <h3>Waxing Gibbous</h3>
+            <h3 data-en="Waxing Gibbous" data-id="Cembung Membesar">Waxing Gibbous</h3>
             <div class="illumination-value">50–100%</div>
-            <p>
+            <p
+               data-en="More than half of the visible lunar disk is illuminated, approaching the Full Moon phase."
+               data-id="Lebih dari setengah permukaan Bulan yang terlihat diterangi cahaya Matahari dan semakin mendekati fase Purnama.">
                 More than half of the visible lunar disk is illuminated,
                 approaching the Full Moon phase.
             </p>
-            <span class="illumination-status">ILLUMINATION INCREASING</span>
+            <span class="illumination-status"
+                  data-en="ILLUMINATION INCREASING"
+                  data-id="ILUMINASI MENINGKAT">ILLUMINATION INCREASING</span>
         </div>
 
         <div class="illumination-card">
             <span class="illumination-number">05</span>
-            <h3>Full Moon</h3>
+            <h3 data-en="Full Moon" data-id="Bulan Purnama">Full Moon</h3>
             <div class="illumination-value">~100%</div>
-            <p>
+            <p
+               data-en="The Moon's visible disk appears almost completely illuminated from Earth's perspective."
+               data-id="Hampir seluruh permukaan Bulan yang menghadap Bumi terlihat terang dari sudut pandang pengamat di Bumi.">
                 The Moon's visible disk appears almost completely
                 illuminated from Earth's perspective.
             </p>
-            <span class="illumination-status">MAXIMUM ILLUMINATION</span>
+            <span class="illumination-status"
+                  data-en="MAXIMUM ILLUMINATION"
+                  data-id="ILUMINASI MAKSIMUM">MAXIMUM ILLUMINATION</span>
         </div>
 
         <div class="illumination-card">
             <span class="illumination-number">06</span>
-            <h3>Waning Gibbous</h3>
+            <h3 data-en="Waning Gibbous" data-id="Cembung Mengecil">Waning Gibbous</h3>
             <div class="illumination-value">100–50%</div>
-            <p>
+            <p
+               data-en="The illuminated portion gradually decreases after the Full Moon."
+               data-id="Bagian permukaan Bulan yang terlihat terang mulai berkurang secara bertahap setelah fase Purnama.">
                 The illuminated portion gradually decreases after
                 the Full Moon.
             </p>
-            <span class="illumination-status">ILLUMINATION DECREASING</span>
+            <span class="illumination-status"
+                  data-en="ILLUMINATION DECREASING"
+                  data-id="ILUMINASI BERKURANG">ILLUMINATION DECREASING</span>
         </div>
 
         <div class="illumination-card">
             <span class="illumination-number">07</span>
-            <h3>Last Quarter</h3>
+            <h3 data-en="Last Quarter" data-id="Perbani Akhir">Last Quarter</h3>
             <div class="illumination-value">~50%</div>
-            <p>
+            <p
+               data-en="Approximately half of the visible lunar disk remains illuminated as the cycle continues."
+               data-id="Sekitar setengah permukaan Bulan yang terlihat masih diterangi cahaya Matahari saat siklus berlanjut.">
                 Approximately half of the visible lunar disk remains
                 illuminated as the cycle continues.
             </p>
-            <span class="illumination-status">HALF ILLUMINATED</span>
+            <span class="illumination-status"
+                  data-en="HALF ILLUMINATED"
+                  data-id="SETENGAH TERANG">HALF ILLUMINATED</span>
         </div>
 
         <div class="illumination-card">
             <span class="illumination-number">08</span>
-            <h3>Waning Crescent</h3>
+            <h3 data-en="Waning Crescent" data-id="Sabit Tua">Waning Crescent</h3>
             <div class="illumination-value">50–0%</div>
-            <p>
+            <p
+               data-en="The visible illuminated crescent becomes smaller until the next New Moon."
+               data-id="Bagian Bulan yang terlihat terang semakin mengecil hingga memasuki fase Bulan Baru berikutnya.">
                 The visible illuminated crescent becomes smaller
                 until the next New Moon.
             </p>
-            <span class="illumination-status">ILLUMINATION DECREASING</span>
+            <span class="illumination-status"
+                  data-en="ILLUMINATION DECREASING"
+                  data-id="ILUMINASI BERKURANG">ILLUMINATION DECREASING</span>
         </div>
 
     </div>
 </div>
 
 <style>
+.lunar-illumination {
+    margin-top: 100px;
+}
+
+.illumination-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: 45px;
+    background: var(--line);
+    border: 1px solid var(--line);
+}
+
+.illumination-card {
+    background: var(--paper);
+    padding: 28px 22px;
+    min-width: 0;
+    transition: background .3s ease;
+}
+
+.illumination-card:hover {
+    background: #eee9f0;
+}
+
+.illumination-number {
+    font: 10px var(--mono);
+    color: var(--purple);
+    letter-spacing: 2px;
+}
+
+.illumination-card h3 {
+    font-size: 17px;
+    margin: 25px 0 12px;
+    color: var(--ink);
+}
+
+.illumination-value {
+    font-size: 27px;
+    font-weight: 500;
+    color: var(--purple);
+    margin-bottom: 15px;
+}
+
+.illumination-card p {
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--ink);
+    min-height: 85px;
+}
+
+.illumination-status {
+    display: inline-block;
+    font: 9px var(--mono);
+    letter-spacing: 1px;
+    color: var(--purple);
+    border-top: 1px solid var(--line);
+    padding-top: 15px;
+    margin-top: 10px;
+}
+
+@media(max-width: 900px) {
+    .illumination-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media(max-width: 520px) {
+    .illumination-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .illumination-card p {
+        min-height: auto;
+    }
+}
+</style>
 .lunar-illumination {
     margin-top: 100px;
 }
