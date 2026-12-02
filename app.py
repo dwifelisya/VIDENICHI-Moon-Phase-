@@ -716,62 +716,154 @@ html.gsap-ready .reveal{opacity:0;transform:translateY(32px)}footer{background:v
  </div>
 <div class="vid-table-section" style="margin-top:80px">
 
-    <div class="kicker">THE PHYSICS BEHIND THE MOON</div>
-
-    <h2 class="title">
-        Understanding the Moon<br>through physics.
-    </h2>
-
-    <p class="intro">
-        Lunar observations can be explained through orbital mechanics,
-        gravitational interaction, and reflected sunlight.
-    </p>
-
-    <div class="vid-table-scroll" style="max-height:none">
-
-        <div style="padding:25px;border-bottom:1px solid var(--line)">
-            <h3>01. Lunar Orbital Distance</h3>
-            <p>
-                Jarak Bumi dan Bulan berubah karena orbit Bulan berbentuk
-                elips. Perubahan jarak ini dapat dijelaskan menggunakan
-                persamaan orbit elips.
-            </p>
-            <p><strong>Rumus:</strong></p>
-            <p>r = a(1 − e²) / (1 + e cos ν)</p>
-            <p>
-                r = jarak Bulan, a = sumbu semi-mayor,
-                e = eksentrisitas, ν = anomali sebenarnya.
-            </p>
-        </div>
-
-        <div style="padding:25px;border-bottom:1px solid var(--line)">
-            <h3>02. Moon Illumination</h3>
-            <p>
-                Iluminasi merupakan persentase bagian permukaan Bulan
-                yang terlihat terang dari Bumi akibat pantulan cahaya Matahari.
-            </p>
-            <p><strong>Rumus:</strong></p>
-            <p>k = (1 + cos α) / 2 × 100%</p>
-            <p>
-                k = persentase iluminasi dan α = sudut fase Bulan.
-            </p>
-        </div>
-
-        <div style="padding:25px">
-            <h3>03. Lunar Orbital Period</h3>
-            <p>
-                Bulan bergerak mengelilingi Bumi secara periodik.
-                Gerakan ini berkaitan dengan periode dan kecepatan sudut.
-            </p>
-            <p><strong>Rumus:</strong></p>
-            <p>T = 2π / ω</p>
-            <p>
-                T = periode orbit dan ω = kecepatan sudut.
-            </p>
-        </div>
-
-    </div>
+    <div class="kicker"
+     data-en="THE PHYSICS BEHIND THE MOON"
+     data-id="FISIKA DI BALIK BULAN">
+    THE PHYSICS BEHIND THE MOON
 </div>
+
+<h2 class="title"
+    data-en="Understanding the Moon through physics."
+    data-id="Memahami Bulan melalui ilmu fisika.">
+    Understanding the Moon<br>through physics.
+</h2>
+
+<p class="intro"
+   data-en="Lunar observations can be explained through orbital mechanics, gravitational interaction, and reflected sunlight."
+   data-id="Pengamatan Bulan dapat dijelaskan melalui mekanika orbit, interaksi gravitasi, dan pantulan cahaya Matahari.">
+    Lunar observations can be explained through orbital mechanics,
+    gravitational interaction, and reflected sunlight.
+</p>
+
+<div class="vid-table-scroll" style="max-height:none">
+
+    <!-- 01. LUNAR ORBITAL DISTANCE -->
+    <div style="padding:25px;border-bottom:1px solid var(--line)">
+        <h3 data-en="01. Lunar Orbital Distance"
+            data-id="01. Jarak Orbit Bulan">
+            01. Lunar Orbital Distance
+        </h3>
+
+        <p data-en="The distance between Earth and the Moon changes because the Moon follows an elliptical orbit. This variation can be described using the equation of an ellipse."
+           data-id="Jarak antara Bumi dan Bulan berubah karena Bulan bergerak dalam orbit berbentuk elips. Perubahan jarak ini dapat dijelaskan menggunakan persamaan orbit elips.">
+            The distance between Earth and the Moon changes because the Moon follows an elliptical orbit. This variation can be described using the equation of an ellipse.
+        </p>
+
+        <p><strong data-en="Formula:" data-id="Rumus:">Formula:</strong></p>
+        <p>r = a(1 − e²) / (1 + e cos ν)</p>
+
+        <p data-en="r = orbital distance, a = semi-major axis, e = orbital eccentricity, and ν = true anomaly."
+           data-id="r = jarak orbit, a = sumbu semi-mayor, e = eksentrisitas orbit, dan ν = anomali sebenarnya.">
+            r = orbital distance, a = semi-major axis, e = orbital eccentricity, and ν = true anomaly.
+        </p>
+    </div>
+
+    <!-- 02. MOON ILLUMINATION -->
+    <div style="padding:25px;border-bottom:1px solid var(--line)">
+        <h3 data-en="02. Moon Illumination"
+            data-id="02. Iluminasi Bulan">
+            02. Moon Illumination
+        </h3>
+
+        <p data-en="Illumination is the percentage of the Moon's visible surface that appears bright from Earth due to reflected sunlight."
+           data-id="Iluminasi merupakan persentase permukaan Bulan yang terlihat terang dari Bumi akibat pantulan cahaya Matahari.">
+            Illumination is the percentage of the Moon's visible surface that appears bright from Earth due to reflected sunlight.
+        </p>
+
+        <p><strong data-en="Formula:" data-id="Rumus:">Formula:</strong></p>
+        <p>k = (1 + cos α) / 2 × 100%</p>
+
+        <p data-en="k = illumination percentage, and α = phase angle. Here, α is 0° at Full Moon and 180° at New Moon."
+           data-id="k = persentase iluminasi, dan α = sudut fase. Dalam rumus ini, α bernilai 0° saat Bulan Purnama dan 180° saat Bulan Baru.">
+            k = illumination percentage, and α = phase angle. Here, α is 0° at Full Moon and 180° at New Moon.
+        </p>
+    </div>
+
+    <!-- 03. LUNAR ORBITAL PERIOD -->
+    <div style="padding:25px;border-bottom:1px solid var(--line)">
+        <h3 data-en="03. Lunar Orbital Period"
+            data-id="03. Periode Orbit Bulan">
+            03. Lunar Orbital Period
+        </h3>
+
+        <p data-en="The Moon moves around Earth periodically. Its orbital motion can be described using the orbital period and angular velocity."
+           data-id="Bulan bergerak mengelilingi Bumi secara periodik. Gerakan orbitnya dapat dijelaskan menggunakan periode orbit dan kecepatan sudut.">
+            The Moon moves around Earth periodically. Its orbital motion can be described using the orbital period and angular velocity.
+        </p>
+
+        <p><strong data-en="Formula:" data-id="Rumus:">Formula:</strong></p>
+        <p>T = 2π / ω</p>
+
+        <p data-en="T = orbital period, and ω = angular velocity."
+           data-id="T = periode orbit, dan ω = kecepatan sudut.">
+            T = orbital period, and ω = angular velocity.
+        </p>
+    </div>
+
+    <!-- 04. GRAVITATIONAL FORCE -->
+    <div style="padding:25px;border-bottom:1px solid var(--line)">
+        <h3 data-en="04. Gravitational Force"
+            data-id="04. Gaya Gravitasi">
+            04. Gravitational Force
+        </h3>
+
+        <p data-en="The Moon remains in orbit around Earth because of gravitational attraction between the two celestial bodies. This force depends on their masses and separation."
+           data-id="Bulan tetap berada pada orbitnya mengelilingi Bumi karena adanya gaya tarik gravitasi antara kedua benda langit. Gaya ini bergantung pada massa keduanya dan jarak yang memisahkan mereka.">
+            The Moon remains in orbit around Earth because of gravitational attraction between the two celestial bodies. This force depends on their masses and separation.
+        </p>
+
+        <p><strong data-en="Formula:" data-id="Rumus:">Formula:</strong></p>
+        <p>F = G M m / r²</p>
+
+        <p data-en="F = gravitational force, G = gravitational constant, M = Earth's mass, m = Moon's mass, and r = distance between their centers."
+           data-id="F = gaya gravitasi, G = konstanta gravitasi, M = massa Bumi, m = massa Bulan, dan r = jarak antara pusat kedua benda.">
+            F = gravitational force, G = gravitational constant, M = Earth's mass, m = Moon's mass, and r = distance between their centers.
+        </p>
+    </div>
+
+    <!-- 05. LUNAR ORBITAL VELOCITY -->
+    <div style="padding:25px;border-bottom:1px solid var(--line)">
+        <h3 data-en="05. Lunar Orbital Velocity"
+            data-id="05. Kecepatan Orbit Bulan">
+            05. Lunar Orbital Velocity
+        </h3>
+
+        <p data-en="The Moon's orbital speed changes along its elliptical path. It moves faster when closer to Earth and slower when farther away."
+           data-id="Kecepatan orbit Bulan berubah sepanjang lintasan elipsnya. Bulan bergerak lebih cepat ketika lebih dekat dengan Bumi dan lebih lambat ketika lebih jauh.">
+            The Moon's orbital speed changes along its elliptical path. It moves faster when closer to Earth and slower when farther away.
+        </p>
+
+        <p><strong data-en="Formula:" data-id="Rumus:">Formula:</strong></p>
+        <p>v = √[GM(2/r − 1/a)]</p>
+
+        <p data-en="v = orbital speed, G = gravitational constant, M = Earth's mass, r = current orbital distance, and a = semi-major axis."
+           data-id="v = kecepatan orbit, G = konstanta gravitasi, M = massa Bumi, r = jarak orbit saat ini, dan a = sumbu semi-mayor.">
+            v = orbital speed, G = gravitational constant, M = Earth's mass, r = current orbital distance, and a = semi-major axis.
+        </p>
+    </div>
+
+    <!-- 06. KEPLER'S THIRD LAW -->
+    <div style="padding:25px">
+        <h3 data-en="06. Kepler's Third Law"
+            data-id="06. Hukum Ketiga Kepler">
+            06. Kepler's Third Law
+        </h3>
+
+        <p data-en="Kepler's Third Law explains the relationship between the orbital period and the size of an orbit. A larger orbit generally requires a longer orbital period."
+           data-id="Hukum Ketiga Kepler menjelaskan hubungan antara periode orbit dan ukuran orbit. Orbit yang lebih besar umumnya membutuhkan waktu revolusi yang lebih lama.">
+            Kepler's Third Law explains the relationship between the orbital period and the size of an orbit. A larger orbit generally requires a longer orbital period.
+        </p>
+
+        <p><strong data-en="Formula:" data-id="Rumus:">Formula:</strong></p>
+        <p>T² = 4π²a³ / [G(M + m)]</p>
+
+        <p data-en="T = orbital period, a = semi-major axis, G = gravitational constant, M = Earth's mass, and m = Moon's mass. For the Moon, Earth's mass is much greater, so m is often neglected."
+           data-id="T = periode orbit, a = sumbu semi-mayor, G = konstanta gravitasi, M = massa Bumi, dan m = massa Bulan. Untuk sistem Bumi–Bulan, massa Bumi jauh lebih besar sehingga massa Bulan sering diabaikan dalam pendekatan sederhana.">
+            T = orbital period, a = semi-major axis, G = gravitational constant, M = Earth's mass, and m = Moon's mass. For the Moon, Earth's mass is much greater, so m is often neglected.
+        </p>
+    </div>
+
+</div>>
  <style>
  .vid-table-section{margin-top:85px}
  .vid-table-scroll {
