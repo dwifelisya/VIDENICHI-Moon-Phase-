@@ -183,7 +183,63 @@ df, status = load_data(str(DATA_FILE), modified_time)
 records = df.to_dict(orient="records") if not df.empty else []
 data_json = json.dumps(records, ensure_ascii=False, default=str)
 sim_records = load_sim_data(str(DATA_FILE), modified_time)
-sim_data_json = json.dumps(sim_records, ensure_ascii=False, separators=(",", ":"))
+# Urutkan berdasarkan tanggal agar indeks pada simulator selalu dimulai dari
+# 1 Januari 2022 dan selaras dengan kalender serta data arsip.
+sim_records = sorted(sim_records, key=lambda item: item["date"])
+
+# moonphase.html menggunakan bentuk data berbasis array: setiap hari memiliki
+# iluminasi, sudut fase, jarak, label fase, serta vektor posisi Bulan dan Matahari.
+simulator_payload = {
+    "n": len(sim_records),
+    "ill": [float(item["ill"]) for item in sim_records],
+    "ang": [float(item["ang"]) for item in sim_records],
+    "dist": [float(item["dist"]) for item in sim_records],
+    "ph": [int(item["ph"]) for item in sim_records],
+    "M": [float(value) for item in sim_records for value in item["m"]],
+    "S": [float(value) for item in sim_records for value in item["s"]],
+}
+
+# Validasi struktur sebelum HTML dijalankan. Data posisi wajib berisi 3 angka
+# (X, Y, Z) untuk setiap tanggal agar visualisasi 3D tidak kosong.
+expected = len(sim_records)
+if not expected:
+    st.warning("Data Moon Explorer belum tersedia. Periksa workbook Excel dan tiga sheet: Data Bulan, Data Matahari, dan Data Hasil Pengolahan.")
+else:
+    # Kalender pada template memakai indeks harian mulai 1 Januari 2022.
+    dates = [pd.Timestamp(item["date"]) for item in sim_records]
+    if dates[0] != pd.Timestamp("2022-01-01") or any(
+        dates[i] - dates[i - 1] != pd.Timedelta(days=1)
+        for i in range(1, len(dates))
+    ):
+        raise ValueError("Data Moon Explorer harus berurutan setiap hari mulai 2022-01-01 agar tanggal dan posisi orbit tidak bergeser.")
+
+if expected and not (
+    len(simulator_payload["ill"]) == expected
+    and len(simulator_payload["ang"]) == expected
+    and len(simulator_payload["dist"]) == expected
+    and len(simulator_payload["ph"]) == expected
+    and len(simulator_payload["M"]) == expected * 3
+    and len(simulator_payload["S"]) == expected * 3
+):
+    raise ValueError("Struktur data Moon Explorer tidak lengkap atau tidak selaras.")
+
+simulator_data_json = json.dumps(
+    simulator_payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False
+)
+
+# Baca template terpisah supaya tampilan Moon Explorer tidak perlu ditulis ulang
+# di app.py. Kedua file harus berada dalam folder/repository yang sama.
+SIMULATOR_HTML_FILE = APP_DIR / "moonphase.html"
+if not expected:
+    simulator_html = "<!doctype html><html lang='id'><body style='background:#0d1520;color:#e3e9f0;font-family:sans-serif;padding:24px'>Data Moon Explorer belum tersedia. Periksa workbook Excel.</body></html>"
+elif SIMULATOR_HTML_FILE.exists():
+    simulator_html = SIMULATOR_HTML_FILE.read_text(encoding="utf-8")
+    if "__SIMULATOR_DATA__" not in simulator_html:
+        raise ValueError("Placeholder __SIMULATOR_DATA__ tidak ditemukan di moonphase.html.")
+    simulator_html = simulator_html.replace("__SIMULATOR_DATA__", simulator_data_json, 1)
+else:
+    st.error("File moonphase.html tidak ditemukan. Letakkan moonphase.html satu folder dengan app.py.")
+    simulator_html = "<!doctype html><html lang='id'><body style='background:#0d1520;color:#e3e9f0;font-family:sans-serif;padding:24px'>File moonphase.html tidak ditemukan.</body></html>"
 
 now_local = datetime.now(LOCAL_TZ).replace(second=0, microsecond=0)
 reference_new_moon = datetime(2000, 1, 6, 18, 14, tzinfo=ZoneInfo("UTC"))
@@ -663,7 +719,7 @@ html.gsap-ready .reveal{opacity:0;transform:translateY(32px)}footer{background:v
    </div>
    <p data-en="Switch between Earth view and orbit view, scrub through dates, check local sky elevation, or train the browser models." data-id="Beralih antara tampilan dari Bumi dan dari atas orbit, geser tanggal, cek tinggi Bulan di langit lokal, atau latih model di browser.">Switch between Earth view and orbit view, scrub through dates, check local sky elevation, or train the browser models.</p>
   </div>
-  <iframe class="sim3d-frame" title="Simulator Fase Bulan 3D" loading="lazy" srcdoc="__MOONPHASE_IFRAME__"></iframe>
+  <iframe class="sim3d-frame" title="Simulator Fase Bulan 3D" loading="lazy" srcdoc="__MOON_EXPLORER_SRCDOC__"></iframe>
  </div>
 </div></section>
 <section id="data">
@@ -1317,27 +1373,9 @@ if (window.gsap && window.ScrollTrigger) {
 """
 
 html = html.replace("__DATA__", data_json)
-html = html.replace("__SIM_DATA__", html_lib.escape(sim_data_json, quote=True))
 html = html.replace("__LIVE__", live_json)
-
-# Integrasikan simulator 3D terpisah dengan data workbook yang sama.
-simulator_path = APP_DIR / "moonphase.html"
-if simulator_path.exists():
-    simulator_html = simulator_path.read_text(encoding="utf-8")
-    simulator_payload = {
-        "n": len(sim_records),
-        "ill": [r["ill"] for r in sim_records],
-        "ang": [r["ang"] for r in sim_records],
-        "dist": [r["dist"] for r in sim_records],
-        "ph": [r["ph"] for r in sim_records],
-        "M": [v for r in sim_records for v in r["m"]],
-        "S": [v for r in sim_records for v in r["s"]],
-    }
-    simulator_json = json.dumps(simulator_payload, ensure_ascii=False, separators=(",", ":"))
-    simulator_html = simulator_html.replace("__SIMULATOR_DATA__", simulator_json)
-    html = html.replace("__MOONPHASE_IFRAME__", html_lib.escape(simulator_html, quote=True))
-else:
-    fallback = "<html><body style='font:16px sans-serif;padding:24px'>File moonphase.html belum ditemukan. Upload file moonphase.html ke folder yang sama dengan app.py.</body></html>"
-    html = html.replace("__MOONPHASE_IFRAME__", html_lib.escape(fallback, quote=True))
-
+html = html.replace(
+    "__MOON_EXPLORER_SRCDOC__",
+    html_lib.escape(simulator_html, quote=True),
+)
 components.html(html, height=1100, scrolling=True)
