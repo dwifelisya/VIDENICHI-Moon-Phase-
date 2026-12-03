@@ -295,6 +295,27 @@ html = r"""
 #progress{position:fixed;z-index:999;top:0;left:0;height:3px;width:0;background:var(--purple)}
 nav{position:sticky;z-index:90;top:0;background:#efede7ed;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:15px 5%;display:flex;justify-content:space-between;align-items:center;gap:18px}
 .brand{font:11px var(--mono);letter-spacing:2px;white-space:nowrap}.links{display:flex;gap:17px;font:10px var(--mono);letter-spacing:1px}.links a{opacity:.65;white-space:nowrap}.links a:hover{opacity:1;color:var(--purple)}
+
+nav {
+    position: sticky;
+    top: 0;
+    z-index: 9999;
+    pointer-events: auto;
+}
+
+.links {
+    position: relative;
+    z-index: 10000;
+    pointer-events: auto;
+}
+
+.links a {
+    position: relative;
+    z-index: 10001;
+    display: inline-block;
+    pointer-events: auto;
+    cursor: pointer;
+}
 .lang{border:1px solid var(--ink);background:transparent;padding:8px 12px;font:10px var(--mono);cursor:pointer;white-space:nowrap}
 .wrap{width:min(1160px,90%);margin:auto}.kicker{font:10px var(--mono);letter-spacing:2px;color:var(--muted)}
 .hero{min-height:90vh;padding:9vh 0 45px;display:flex;flex-direction:column;justify-content:space-between}.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:5vw;align-items:center}
