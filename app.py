@@ -579,6 +579,31 @@ html.gsap-ready .reveal{opacity:0;transform:translateY(32px)}footer{background:v
   <p class="note" id="calnote">Calculated from astronomical lunar-cycle data. Times follow your device's local time.</p>
  </div>
 </div></section>
+<style>
+/* UKURAN MOON EXPLORER 3D */
+.sim3d-wrap {
+    width: 100%;
+    max-width: 100%;
+    margin: 35px auto;
+}
+
+.sim3d-frame {
+    display: block;
+    width: 100%;
+    height: 900px;
+    min-height: 900px;
+    border: none;
+    border-radius: 14px;
+    background: #0d1520;
+}
+
+@media (max-width: 768px) {
+    .sim3d-frame {
+        height: 1100px;
+        min-height: 1100px;
+    }
+}
+</style>
 <section id="simulator"><div class="wrap">
  <div class="head reveal"><div><div class="kicker" data-en="04 / MOON EXPLORER" data-id="04 / PENJELAJAH BULAN">04 / MOON EXPLORER</div><h2 class="title" data-en="3D Moonphase<br>Simulator." data-id="Simulator Fase<br>Bulan 3D.">3D Moonphase<br>Simulator.</h2></div>
  <p class="intro" data-en="Explore the 3D Earth–Moon–Sun geometry, phase calendar, observer sky view, and data models interactively." data-id="Jelajahi geometri 3D Bumi–Bulan–Matahari, kalender fase, tampilan langit pengamat, dan model data secara interaktif.">Explore the 3D Earth–Moon–Sun geometry, phase calendar, observer sky view, and data models interactively.</p></div>
