@@ -57,7 +57,24 @@ def load_data(file_path, modified_time):
         if frame is None or frame.empty:
             continue
         date_col = find_column(frame.columns, ["tanggal", "date", "datetime", "time"])
-        phase_col = find_column(frame.columns, ["fase bulan", "moon phase", "phase", "fase"])
+        # Prioritaskan kolom nama fase; jangan sampai "Sudut fase Bulan"
+        # (nilai sudut dalam derajat) terbaca sebagai label fase.
+        normalized_columns = {
+            str(column).strip().lower().replace("_", " ").replace("-", " "): column
+            for column in frame.columns
+        }
+        phase_col = next(
+            (column for normalized, column in normalized_columns.items()
+             if normalized in {"fase bulan", "moon phase", "phase name", "nama fase"}),
+            None
+        )
+        if phase_col is None:
+            phase_col = next(
+                (column for column in frame.columns
+                 if any(word in str(column).strip().lower() for word in ["fase", "phase"])
+                 and not any(word in str(column).strip().lower() for word in ["sudut", "angle"])),
+                None
+            )
         illum_col = find_column(frame.columns, ["iluminasi", "illumination", "illuminated", "illum"])
         dist_col = find_column(frame.columns, ["jarak bulan", "moon distance", "distance", "range"])
 
